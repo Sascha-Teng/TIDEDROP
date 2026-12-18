@@ -35,3 +35,39 @@ void Board::setCell(int row, int col, int value)
         return;
     cells[row][col] = value;
 }
+
+bool Board::isRowFull(int row) const
+{
+    for (int col = 0; col < WIDTH; col++)
+        if (getCell(row, col) <= 0)
+            return false;
+    return true;
+}
+
+int Board::clearFullRows()
+{
+    int cntFullRows = 0;
+    int writeRow = HEIGHT - 1;
+    for (int readRow = HEIGHT - 1; readRow >= 0; readRow--)
+    {
+        if (isRowFull(readRow))
+        {
+            cntFullRows++;
+            continue;
+        }
+
+        if (readRow != writeRow)
+            for (int col = 0; col < WIDTH; col++)
+                setCell(writeRow, col, getCell(readRow, col));
+        writeRow--;
+    }
+
+    while (writeRow >= 0)
+    {
+        for (int col = 0; col < WIDTH; col++)
+            setCell(writeRow, col, 0);
+        writeRow--;
+    }
+
+    return cntFullRows;
+}
