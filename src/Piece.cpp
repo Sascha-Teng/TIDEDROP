@@ -67,3 +67,9 @@ void Piece::rotateCounterClockwise()
 {
     rotation = (rotation + 3) % 4;
 }
+
+void Piece::move(int deltaRow, int deltaCol)
+{
+    row += deltaRow;
+    col += deltaCol;
+}

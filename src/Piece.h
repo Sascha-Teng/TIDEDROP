@@ -82,4 +82,6 @@ public:
 
     void rotateClockwise();
     void rotateCounterClockwise();
+
+    void move(int deltaRow, int deltaCol);
 };

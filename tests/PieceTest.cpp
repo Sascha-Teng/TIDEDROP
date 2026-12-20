@@ -89,6 +89,8 @@ void testOPieceRotation()
     for (int i = 0; i < 4; i++)
         cells1.insert(cells[i]);
 
+    assert(cells1.size() == 4);
+
     for (int i = 0; i < 4; i++)
     {
         piece.rotateClockwise();
@@ -98,10 +100,44 @@ void testOPieceRotation()
         for (int j = 0; j < 4; j++)
             cells2.insert(cells[j]);
 
-        assert(cells1.size() == 4);
         assert(cells2.size() == 4);
         assert(cells1 == cells2);
     }
+}
+
+void testPieceMovement()
+{
+    Piece piece(PieceType::T, 5, 3);
+
+    assert(piece.getRow() == 5 && piece.getCol() == 3);
+
+    piece.move(0, -1);
+    assert(piece.getRow() == 5 && piece.getCol() == 2);
+
+    piece.move(0, 1);
+    assert(piece.getRow() == 5 && piece.getCol() == 3);
+
+    piece.move(1, 0);
+    assert(piece.getRow() == 6 && piece.getCol() == 3);
+
+    piece.move(-1, 0);
+    assert(piece.getRow() == 5 && piece.getCol() == 3);
+
+    piece.move(2, -1);
+    assert(piece.getRow() == 7 && piece.getCol() == 2);
+
+    assert(piece.getType() == PieceType::T);
+    assert(piece.getRotation() == 0);
+
+    piece.rotateClockwise();
+    assert(piece.getRotation() == 1);
+
+    Piece candidate = piece;
+    candidate.move(1, 0);
+    assert(piece.getRow() == 7 && piece.getCol() == 2);
+    assert(candidate.getRow() == 8 && candidate.getCol() == 2);
+    assert(piece.getType() == candidate.getType());
+    assert(piece.getRotation() == candidate.getRotation());
 }
 
 int main()
@@ -115,6 +151,8 @@ int main()
     testIPieceRotation();
 
     testOPieceRotation();
+
+    testPieceMovement();
 
     std::cout << "All piece tests passed!\n";
 
