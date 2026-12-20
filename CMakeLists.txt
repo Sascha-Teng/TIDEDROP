@@ -18,3 +18,14 @@ target_compile_features(board_test PRIVATE cxx_std_17)
 enable_testing()
 
 add_test(NAME BoardTest COMMAND board_test)
+
+add_executable(piece_test
+    tests/PieceTest.cpp
+    src/Piece.cpp
+)
+
+target_include_directories(piece_test PRIVATE src)
+
+target_compile_features(piece_test PRIVATE cxx_std_17)
+
+add_test(NAME PieceTest COMMAND piece_test)
