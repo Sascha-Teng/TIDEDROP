@@ -48,11 +48,198 @@ void testObstacleCollision()
     assert(!game.canPlace(piece));
 }
 
+void testTryMove()
+{
+    Game game;
+
+    const Piece& piece = game.getCurrentPiece();
+
+    bool moved;
+
+    moved = game.tryMove(0, -1);
+    assert(moved);
+    assert(piece.getRow() == 0 && piece.getCol() == 2);
+
+    moved = game.tryMove(0, -1);
+    assert(moved);
+    assert(piece.getRow() == 0 && piece.getCol() == 1);
+
+    moved = game.tryMove(0, -1);
+    assert(moved);
+    assert(piece.getRow() == 0 && piece.getCol() == 0);
+
+    moved = game.tryMove(0, -1);
+    assert(!moved);
+    assert(piece.getRow() == 0 && piece.getCol() == 0);
+
+    moved = game.tryMove(0, 1);
+    assert(moved);
+    assert(piece.getRow() == 0 && piece.getCol() == 1);
+
+    moved = game.tryMove(1, 0);
+    assert(moved);
+    assert(piece.getRow() == 1 && piece.getCol() == 1);
+
+    moved = game.tryMove(-1, 0);
+    assert(!moved);
+    assert(piece.getRow() == 1 && piece.getCol() == 1);
+
+    moved = game.tryMove(1, 1);
+    assert(!moved);
+    assert(piece.getRow() == 1 && piece.getCol() == 1);
+
+    moved = game.tryMove(10, 0);
+    assert(!moved);
+    assert(piece.getRow() == 1 && piece.getCol() == 1);
+
+    moved = game.tryMove(0, 0);
+    assert(!moved);
+    assert(piece.getRow() == 1 && piece.getCol() == 1);
+}
+
+void assertTState(const Game& game, int row, int col, int rotation)
+{
+    const Piece& p = game.getCurrentPiece();
+
+    assert(p.getType() == PieceType::T);
+    assert(p.getRow() == row);
+    assert(p.getCol() == col);
+    assert(p.getRotation() == rotation);
+}
+
+void moveSteps(Game& game, int dr, int dc, int count)
+{
+    for (int i = 0; i < count; ++i)
+    {
+        const bool moved = game.tryMove(dr, dc);
+        assert(moved);
+    }
+}
+
+void testBasicRotation()
+{
+    Game game;
+
+    assertTState(game, 0, 3, 0);
+
+    bool ok = game.tryRotateClockwise();
+    assert(ok);
+    assertTState(game, 0, 3, 1);
+
+    ok = game.tryRotateCounterClockwise();
+    assert(ok);
+    assertTState(game, 0, 3, 0);
+
+    for (int i = 1; i <= 4; ++i)
+    {
+        ok = game.tryRotateClockwise();
+        assert(ok);
+        assertTState(game, 0, 3, i % 4);
+    }
+}
+
+void testLeftWallKick()
+{
+    Game game;
+
+    bool ok = game.tryRotateClockwise();
+    assert(ok);
+
+    moveSteps(game, 0, -1, 4);
+    assertTState(game, 0, -1, 1);
+
+    ok = game.tryRotateCounterClockwise();
+    assert(ok);
+
+    assertTState(game, 0, 0, 0);
+}
+
+void testRightWallKick()
+{
+    Game game;
+
+    bool ok = game.tryRotateCounterClockwise();
+    assert(ok);
+
+    moveSteps(game, 0, 1, 5);
+    assertTState(game, 0, 8, 3);
+
+    ok = game.tryRotateClockwise();
+    assert(ok);
+
+    assertTState(game, 0, 7, 0);
+}
+
+void testFloorKick()
+{
+    Game game;
+
+    moveSteps(game, 1, 0, 18);
+    assertTState(game, 18, 3, 0);
+
+    const bool ok = game.tryRotateClockwise();
+    assert(ok);
+
+    assertTState(game, 17, 2, 1);
+}
+
+Game makeKickScenario(bool blockLastKick)
+{
+    Board board;
+
+    board.setCell(5, 3, 1);
+    board.setCell(7, 4, 1);
+
+    if (blockLastKick)
+        board.setCell(7, 3, 1);
+
+    Game game(board);
+
+    moveSteps(game, 0, 1, 1);
+    moveSteps(game, 1, 0, 5);
+    moveSteps(game, 0, -1, 1);
+
+    assertTState(game, 5, 3, 0);
+
+    return game;
+}
+
+void testObstacleKick()
+{
+    Game game = makeKickScenario(false);
+
+    const bool ok = game.tryRotateClockwise();
+    assert(ok);
+
+    assertTState(game, 7, 2, 1);
+}
+
+void testBlockedRotation()
+{
+    Game game = makeKickScenario(true);
+
+    const Piece before = game.getCurrentPiece();
+
+    const bool ok = game.tryRotateClockwise();
+    assert(!ok);
+
+    assertTState(game, 5, 3, 0);
+
+    assert(game.getCurrentPiece().getCells() == before.getCells());
+}
+
 int main()
 {
     testCanPlace();
-
     testObstacleCollision();
+    testTryMove();
+
+    testBasicRotation();
+    testLeftWallKick();
+    testRightWallKick();
+    testFloorKick();
+    testObstacleKick();
+    testBlockedRotation();
 
     std::cout << "All game tests passed!\n";
 
