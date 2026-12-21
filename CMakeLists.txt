@@ -29,3 +29,16 @@ target_include_directories(piece_test PRIVATE src)
 target_compile_features(piece_test PRIVATE cxx_std_17)
 
 add_test(NAME PieceTest COMMAND piece_test)
+
+add_executable(game_test
+    tests/GameTest.cpp
+    src/Game.cpp
+    src/Board.cpp
+    src/Piece.cpp
+)
+
+target_include_directories(game_test PRIVATE src)
+
+target_compile_features(game_test PRIVATE cxx_std_17)
+
+add_test(NAME GameTest COMMAND game_test)
