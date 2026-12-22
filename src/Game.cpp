@@ -3,11 +3,13 @@
 Game::Game()
     : board(), generator(), currentPiece(createSpawnPiece(generator.next()))
 {
+    gameOver = !canPlace(currentPiece);
 }
 
 Game::Game(const Board& initialBoard, PieceType firstType)
     : board(initialBoard), generator(), currentPiece(createSpawnPiece(firstType))
 {
+    gameOver = !canPlace(currentPiece);
 }
 
 bool Game::canPlace(const Piece& piece) const
@@ -31,6 +33,8 @@ bool Game::tryApplyPiece(const Piece& candidate)
 
 bool Game::tryMove(int deltaRow, int deltaCol)
 {
+    if (gameOver) return false;
+
     if (!(deltaRow == 0 && deltaCol == -1 ||
         deltaRow == 0 && deltaCol == 1 ||
         deltaRow == 1 && deltaCol == 0))
@@ -62,6 +66,8 @@ bool Game::tryRotateCounterClockwise()
 
 bool Game::tryRotate(int direction)
 {
+    if (gameOver) return false;
+
     if (direction != 0 && direction != 1)
         return false;
 
@@ -110,17 +116,21 @@ int Game::lockCurrentPiece()
 {
     int value = static_cast<int>(currentPiece.getType()) + 1;
     auto cells = currentPiece.getCells();
-    for (const Cell& cell : currentPiece.getCells())
+    for (const Cell& cell : cells)
         board.setCell(cell.row, cell.col, value);
     return board.clearFullRows();
 }
 
 DropResult Game::hardDrop()
 {
+    if (gameOver) return {0, 0};
+
     Piece ghost = getGhostPiece();
     int distance = ghost.getRow() - currentPiece.getRow();
     currentPiece = ghost;
-    return {distance, lockCurrentPiece()};
+    int clearRows = lockCurrentPiece();
+    spawnNextPiece();
+    return {distance, clearRows};
 }
 
 Piece Game::createSpawnPiece(PieceType type)
@@ -128,4 +138,16 @@ Piece Game::createSpawnPiece(PieceType type)
     int spawnWidth = Piece::getSpawnWidth(type);
     int spawnCol = (Board::WIDTH - spawnWidth) / 2;
     return Piece(type, 0, spawnCol);
+}
+
+bool Game::isGameOver() const
+{
+    return gameOver;
+}
+
+void Game::spawnNextPiece()
+{
+    PieceType pieceType = generator.next();
+    currentPiece = createSpawnPiece(pieceType);
+    if (!canPlace(currentPiece)) gameOver = true;
 }

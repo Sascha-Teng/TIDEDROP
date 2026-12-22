@@ -440,6 +440,108 @@ void testRandomSpawn()
     }
 }
 
+void testInitialGameOver()
+{
+    Board board;
+    board.setCell(1, 4, 1);
+
+    for (int i = 0; i < 7; i++)
+    {
+        PieceType type = static_cast<PieceType>(i);
+        Game game(board, type);
+
+        assert(game.isGameOver());
+        assert(!game.canPlace(game.getCurrentPiece()));
+    }
+}
+
+void testSpawnAfterHardDrop()
+{
+    Game game(Board{}, PieceType::T);
+
+    const DropResult result = game.hardDrop();
+
+    assert(result.dropDistance == 18);
+    assert(result.clearedRows == 0);
+
+    assert(!game.isGameOver());
+
+    const Piece& next = game.getCurrentPiece();
+
+    assert(next.getRow() == 0);
+    assert(next.getRotation() == 0);
+    assert(game.canPlace(next));
+
+    assert(game.getBoard().getCell(19, 4) == 3);
+}
+
+void testGameOverAfterHardDrop()
+{
+    Board board;
+    board.setCell(2, 4, 1);
+
+    Game game(board, PieceType::T);
+
+    assert(!game.isGameOver());
+
+    const DropResult result = game.hardDrop();
+
+    assert(result.dropDistance == 0);
+    assert(result.clearedRows == 0);
+
+    assert(game.isGameOver());
+
+    assert(game.getBoard().getCell(1, 4) == 3);
+    assert(game.getBoard().getCell(2, 4) == 1);
+}
+
+void testGameOverProtection()
+{
+    Board board;
+    board.setCell(0, 4, 1);
+
+    Game game(board, PieceType::T);
+
+    assert(game.isGameOver());
+
+    const Piece before = game.getCurrentPiece();
+    const Board boardBefore = game.getBoard();
+
+    bool ok = game.tryMove(0, -1);
+    assert(!ok);
+
+    ok = game.tryMove(0, 1);
+    assert(!ok);
+
+    ok = game.tryMove(1, 0);
+    assert(!ok);
+
+    ok = game.tryRotateClockwise();
+    assert(!ok);
+
+    ok = game.tryRotateCounterClockwise();
+    assert(!ok);
+
+    const DropResult result = game.hardDrop();
+
+    assert(result.dropDistance == 0);
+    assert(result.clearedRows == 0);
+
+    assert(game.isGameOver());
+
+    const Piece& after = game.getCurrentPiece();
+
+    assert(after.getType() == before.getType());
+    assert(after.getRow() == before.getRow());
+    assert(after.getCol() == before.getCol());
+    assert(after.getRotation() == before.getRotation());
+
+    for (int row = 0; row < Board::HEIGHT; row++)
+        for (int col = 0; col < Board::WIDTH; col++)
+            assert(game.getBoard().getCell(row, col)
+                   == boardBefore.getCell(row, col));
+}
+
 int main()
 {
     testCanPlace();
@@ -460,6 +562,11 @@ int main()
     testSpawnWidth();
     testSpawnPosition();
     testRandomSpawn();
+
+    testInitialGameOver();
+    testSpawnAfterHardDrop();
+    testGameOverAfterHardDrop();
+    testGameOverProtection();
 
     std::cout << "All game tests passed!\n";
 

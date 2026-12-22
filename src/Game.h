@@ -72,6 +72,10 @@ private:
 
     static Piece createSpawnPiece(PieceType type);
 
+    bool gameOver = false;
+
+    void spawnNextPiece();
+
 public:
     Game();
     Game(const Board& initialBoard, PieceType firstType);
@@ -89,4 +93,6 @@ public:
     Piece getGhostPiece() const;
 
     DropResult hardDrop();
+
+    bool isGameOver() const;
 };
