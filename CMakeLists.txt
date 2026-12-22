@@ -6,6 +6,7 @@ add_library(tidedrop_core STATIC
     src/Board.cpp
     src/Piece.cpp
     src/Game.cpp
+    src/PieceGenerator.cpp
 )
 
 target_include_directories(tidedrop_core PUBLIC src)
@@ -35,3 +36,9 @@ add_executable(game_test tests/GameTest.cpp)
 target_link_libraries(game_test PRIVATE tidedrop_core)
 
 add_test(NAME GameTest COMMAND game_test)
+
+add_executable(piece_generator_test tests/PieceGeneratorTest.cpp)
+
+target_link_libraries(piece_generator_test PRIVATE tidedrop_core)
+
+add_test(NAME PieceGeneratorTest COMMAND piece_generator_test)
