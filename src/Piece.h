@@ -84,4 +84,6 @@ public:
     void rotateCounterClockwise();
 
     void move(int deltaRow, int deltaCol);
+
+    static int getSpawnWidth(PieceType type);
 };

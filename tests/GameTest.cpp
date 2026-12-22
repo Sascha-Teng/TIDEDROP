@@ -4,7 +4,7 @@
 
 void testCanPlace()
 {
-    const Game game;
+    const Game game(Board{}, PieceType::T);
 
     Piece piece1(PieceType::T, 0, 3);
     assert(game.canPlace(piece1));
@@ -38,19 +38,19 @@ void testObstacleCollision()
     Board board;
     board.setCell(5, 4, 1);
 
-    Game game(board);
+    Game game(board, PieceType::T);
     Piece piece(PieceType::T, 5, 3);
     assert(!game.canPlace(piece));
 
     board.reset();
-    Game game2(board);
+    Game game2(board, PieceType::T);
     assert(game2.canPlace(piece));
     assert(!game.canPlace(piece));
 }
 
 void testTryMove()
 {
-    Game game;
+    Game game(Board{}, PieceType::T);
 
     const Piece& piece = game.getCurrentPiece();
 
@@ -118,7 +118,7 @@ void moveSteps(Game& game, int dr, int dc, int count)
 
 void testBasicRotation()
 {
-    Game game;
+    Game game(Board{}, PieceType::T);
 
     assertTState(game, 0, 3, 0);
 
@@ -140,7 +140,7 @@ void testBasicRotation()
 
 void testLeftWallKick()
 {
-    Game game;
+    Game game(Board{}, PieceType::T);
 
     bool ok = game.tryRotateClockwise();
     assert(ok);
@@ -156,7 +156,7 @@ void testLeftWallKick()
 
 void testRightWallKick()
 {
-    Game game;
+    Game game(Board{}, PieceType::T);
 
     bool ok = game.tryRotateCounterClockwise();
     assert(ok);
@@ -172,7 +172,7 @@ void testRightWallKick()
 
 void testFloorKick()
 {
-    Game game;
+    Game game(Board{}, PieceType::T);
 
     moveSteps(game, 1, 0, 18);
     assertTState(game, 18, 3, 0);
@@ -193,7 +193,7 @@ Game makeKickScenario(bool blockLastKick)
     if (blockLastKick)
         board.setCell(7, 3, 1);
 
-    Game game(board);
+    Game game(board, PieceType::T);
 
     moveSteps(game, 0, 1, 1);
     moveSteps(game, 1, 0, 5);
@@ -262,7 +262,7 @@ void assertGhostPiece(const Game& game, int row, int col, int rotation)
 void testGhostPiece()
 {
     {
-        Game game;
+        Game game(Board{}, PieceType::T);
         assertGhostPiece(game, 18, 3, 0);
     }
 
@@ -270,7 +270,7 @@ void testGhostPiece()
         Board board;
         board.setCell(19, 4, 1);
 
-        Game game(board);
+        Game game(board, PieceType::T);
         assertGhostPiece(game, 17, 3, 0);
     }
 
@@ -278,12 +278,12 @@ void testGhostPiece()
         Board board;
         board.setCell(8, 4, 1);
 
-        Game game(board);
+        Game game(board, PieceType::T);
         assertGhostPiece(game, 6, 3, 0);
     }
 
     {
-        Game game;
+        Game game(Board{}, PieceType::T);
 
         const bool rotated = game.tryRotateClockwise();
         assert(rotated);
@@ -292,7 +292,7 @@ void testGhostPiece()
     }
 
     {
-        Game game;
+        Game game(Board{}, PieceType::T);
 
         moveSteps(game, 1, 0, 18);
 
@@ -303,7 +303,7 @@ void testGhostPiece()
 void testHardDrop()
 {
     {
-        Game game;
+        Game game(Board{}, PieceType::T);
 
         const DropResult result = game.hardDrop();
 
@@ -322,7 +322,7 @@ void testHardDrop()
         Board board;
         board.setCell(8, 4, 1);
 
-        Game game(board);
+        Game game(board, PieceType::T);
 
         const DropResult result = game.hardDrop();
 
@@ -338,7 +338,7 @@ void testHardDrop()
     }
 
     {
-        Game game;
+        Game game(Board{}, PieceType::T);
 
         moveSteps(game, 1, 0, 18);
 
@@ -361,7 +361,7 @@ void testHardDrop()
             board.setCell(19, col, 1);
         }
 
-        Game game(board);
+        Game game(board, PieceType::T);
 
         const DropResult result = game.hardDrop();
 
@@ -383,6 +383,63 @@ void testHardDrop()
     }
 }
 
+void testSpawnWidth()
+{
+    assert(Piece::getSpawnWidth(PieceType::I) == 4);
+    assert(Piece::getSpawnWidth(PieceType::O) == 2);
+    assert(Piece::getSpawnWidth(PieceType::T) == 3);
+    assert(Piece::getSpawnWidth(PieceType::S) == 3);
+    assert(Piece::getSpawnWidth(PieceType::Z) == 3);
+    assert(Piece::getSpawnWidth(PieceType::J) == 3);
+    assert(Piece::getSpawnWidth(PieceType::L) == 3);
+}
+
+void testSpawnPosition()
+{
+    for (int i = 0; i < 7; i++)
+    {
+        PieceType type = static_cast<PieceType>(i);
+
+        Game game(Board{}, type);
+
+        const Piece& piece = game.getCurrentPiece();
+
+        assert(piece.getType() == type);
+        assert(piece.getRotation() == 0);
+        assert(piece.getRow() == 0);
+
+        if (type == PieceType::O)
+            assert(piece.getCol() == 4);
+        else
+            assert(piece.getCol() == 3);
+
+        assert(game.canPlace(piece));
+    }
+}
+
+void testRandomSpawn()
+{
+    for (int i = 0; i < 100; i++)
+    {
+        Game game;
+
+        const Piece& piece = game.getCurrentPiece();
+
+        int type = static_cast<int>(piece.getType());
+
+        assert(type >= 0 && type < 7);
+        assert(piece.getRotation() == 0);
+        assert(piece.getRow() == 0);
+
+        assert(game.canPlace(piece));
+
+        if (piece.getType() == PieceType::O)
+            assert(piece.getCol() == 4);
+        else
+            assert(piece.getCol() == 3);
+    }
+}
+
 int main()
 {
     testCanPlace();
@@ -399,6 +456,10 @@ int main()
     testGhostPiece();
 
     testHardDrop();
+
+    testSpawnWidth();
+    testSpawnPosition();
+    testRandomSpawn();
 
     std::cout << "All game tests passed!\n";
 

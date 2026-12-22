@@ -2,6 +2,7 @@
 
 #include "Board.h"
 #include "Piece.h"
+#include "PieceGenerator.h"
 
 struct DropResult
 {
@@ -14,6 +15,7 @@ class Game
 
 private:
     Board board;
+    PieceGenerator generator;
     Piece currentPiece;
 
     bool tryApplyPiece(const Piece& candidate);
@@ -68,9 +70,11 @@ private:
 
     int lockCurrentPiece();
 
+    static Piece createSpawnPiece(PieceType type);
+
 public:
     Game();
-    explicit Game(const Board& initialBoard);
+    Game(const Board& initialBoard, PieceType firstType);
 
     bool canPlace(const Piece& piece) const;
 

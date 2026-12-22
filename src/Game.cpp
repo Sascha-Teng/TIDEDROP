@@ -1,12 +1,12 @@
 #include "Game.h"
 
 Game::Game()
-    : board(), currentPiece(PieceType::T, 0, 3)
+    : board(), generator(), currentPiece(createSpawnPiece(generator.next()))
 {
 }
 
-Game::Game(const Board& initialBoard)
-    : board(initialBoard), currentPiece(PieceType::T, 0, 3)
+Game::Game(const Board& initialBoard, PieceType firstType)
+    : board(initialBoard), generator(), currentPiece(createSpawnPiece(firstType))
 {
 }
 
@@ -121,4 +121,11 @@ DropResult Game::hardDrop()
     int distance = ghost.getRow() - currentPiece.getRow();
     currentPiece = ghost;
     return {distance, lockCurrentPiece()};
+}
+
+Piece Game::createSpawnPiece(PieceType type)
+{
+    int spawnWidth = Piece::getSpawnWidth(type);
+    int spawnCol = (Board::WIDTH - spawnWidth) / 2;
+    return Piece(type, 0, spawnCol);
 }

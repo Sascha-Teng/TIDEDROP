@@ -73,3 +73,10 @@ void Piece::move(int deltaRow, int deltaCol)
     row += deltaRow;
     col += deltaCol;
 }
+
+int Piece::getSpawnWidth(PieceType type)
+{
+    if (type == PieceType::I) return 4;
+    else if (type == PieceType::O) return 2;
+    else return 3;
+}
