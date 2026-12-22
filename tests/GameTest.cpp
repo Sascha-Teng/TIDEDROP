@@ -228,6 +228,78 @@ void testBlockedRotation()
     assert(game.getCurrentPiece().getCells() == before.getCells());
 }
 
+void assertGhostPiece(const Game& game, int row, int col, int rotation)
+{
+    const Piece before = game.getCurrentPiece();
+    const Board boardBefore = game.getBoard();
+
+    const Piece ghost = game.getGhostPiece();
+
+    assert(ghost.getRow() == row);
+    assert(ghost.getCol() == col);
+    assert(ghost.getRotation() == rotation);
+    assert(ghost.getType() == before.getType());
+
+    assert(game.canPlace(ghost));
+
+    Piece below = ghost;
+    below.move(1, 0);
+    assert(!game.canPlace(below));
+
+    const Piece& current = game.getCurrentPiece();
+
+    assert(current.getType() == before.getType());
+    assert(current.getRotation() == before.getRotation());
+    assert(current.getRow() == before.getRow());
+    assert(current.getCol() == before.getCol());
+
+    for (int r = 0; r < Board::HEIGHT; r++)
+        for (int c = 0; c < Board::WIDTH; c++)
+            assert(game.getBoard().getCell(r, c)
+                   == boardBefore.getCell(r, c));
+}
+
+void testGhostPiece()
+{
+    {
+        Game game;
+        assertGhostPiece(game, 18, 3, 0);
+    }
+
+    {
+        Board board;
+        board.setCell(19, 4, 1);
+
+        Game game(board);
+        assertGhostPiece(game, 17, 3, 0);
+    }
+
+    {
+        Board board;
+        board.setCell(8, 4, 1);
+
+        Game game(board);
+        assertGhostPiece(game, 6, 3, 0);
+    }
+
+    {
+        Game game;
+
+        const bool rotated = game.tryRotateClockwise();
+        assert(rotated);
+
+        assertGhostPiece(game, 17, 3, 1);
+    }
+
+    {
+        Game game;
+
+        moveSteps(game, 1, 0, 18);
+
+        assertGhostPiece(game, 18, 3, 0);
+    }
+}
+
 int main()
 {
     testCanPlace();
@@ -240,6 +312,8 @@ int main()
     testFloorKick();
     testObstacleKick();
     testBlockedRotation();
+
+    testGhostPiece();
 
     std::cout << "All game tests passed!\n";
 

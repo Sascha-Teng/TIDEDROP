@@ -73,4 +73,6 @@ public:
 
     bool tryRotateClockwise();
     bool tryRotateCounterClockwise();
+
+    Piece getGhostPiece() const;
 };

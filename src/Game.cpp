@@ -90,3 +90,18 @@ bool Game::tryRotate(int direction)
 
     return false;
 }
+
+Piece Game::getGhostPiece() const
+{
+    Piece candidate = currentPiece;
+    Piece adjusted = currentPiece;
+
+    adjusted.move(1, 0);
+
+    while (canPlace(adjusted))
+    {
+        candidate = adjusted;
+        adjusted.move(1, 0);
+    }
+    return candidate;
+}
