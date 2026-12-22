@@ -300,6 +300,89 @@ void testGhostPiece()
     }
 }
 
+void testHardDrop()
+{
+    {
+        Game game;
+
+        const DropResult result = game.hardDrop();
+
+        assert(result.dropDistance == 18);
+        assert(result.clearedRows == 0);
+
+        const Board& board = game.getBoard();
+
+        assert(board.getCell(18, 4) == 3);
+        assert(board.getCell(19, 3) == 3);
+        assert(board.getCell(19, 4) == 3);
+        assert(board.getCell(19, 5) == 3);
+    }
+
+    {
+        Board board;
+        board.setCell(8, 4, 1);
+
+        Game game(board);
+
+        const DropResult result = game.hardDrop();
+
+        assert(result.dropDistance == 6);
+        assert(result.clearedRows == 0);
+
+        assert(game.getBoard().getCell(6, 4) == 3);
+        assert(game.getBoard().getCell(7, 3) == 3);
+        assert(game.getBoard().getCell(7, 4) == 3);
+        assert(game.getBoard().getCell(7, 5) == 3);
+
+        assert(game.getBoard().getCell(8, 4) == 1);
+    }
+
+    {
+        Game game;
+
+        moveSteps(game, 1, 0, 18);
+
+        const DropResult result = game.hardDrop();
+
+        assert(result.dropDistance == 0);
+        assert(result.clearedRows == 0);
+
+        assert(game.getBoard().getCell(19, 4) == 3);
+    }
+
+    {
+        Board board;
+
+        for (int col = 0; col < Board::WIDTH; col++)
+        {
+            if (col >= 3 && col <= 5)
+                continue;
+
+            board.setCell(19, col, 1);
+        }
+
+        Game game(board);
+
+        const DropResult result = game.hardDrop();
+
+        assert(result.dropDistance == 18);
+        assert(result.clearedRows == 1);
+
+        const Board& after = game.getBoard();
+
+        for (int row = 0; row < Board::HEIGHT; row++)
+        {
+            for (int col = 0; col < Board::WIDTH; col++)
+            {
+                if (row == 19 && col == 4)
+                    assert(after.getCell(row, col) == 3);
+                else
+                    assert(after.isEmpty(row, col));
+            }
+        }
+    }
+}
+
 int main()
 {
     testCanPlace();
@@ -314,6 +397,8 @@ int main()
     testBlockedRotation();
 
     testGhostPiece();
+
+    testHardDrop();
 
     std::cout << "All game tests passed!\n";
 

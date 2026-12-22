@@ -3,6 +3,12 @@
 #include "Board.h"
 #include "Piece.h"
 
+struct DropResult
+{
+    int dropDistance;
+    int clearedRows;
+};
+
 class Game
 {
 
@@ -60,6 +66,8 @@ private:
 
     bool tryRotate(int direction);
 
+    int lockCurrentPiece();
+
 public:
     Game();
     explicit Game(const Board& initialBoard);
@@ -75,4 +83,6 @@ public:
     bool tryRotateCounterClockwise();
 
     Piece getGhostPiece() const;
+
+    DropResult hardDrop();
 };

@@ -105,3 +105,20 @@ Piece Game::getGhostPiece() const
     }
     return candidate;
 }
+
+int Game::lockCurrentPiece()
+{
+    int value = static_cast<int>(currentPiece.getType()) + 1;
+    auto cells = currentPiece.getCells();
+    for (const Cell& cell : currentPiece.getCells())
+        board.setCell(cell.row, cell.col, value);
+    return board.clearFullRows();
+}
+
+DropResult Game::hardDrop()
+{
+    Piece ghost = getGhostPiece();
+    int distance = ghost.getRow() - currentPiece.getRow();
+    currentPiece = ghost;
+    return {distance, lockCurrentPiece()};
+}
