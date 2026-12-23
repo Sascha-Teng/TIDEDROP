@@ -1,6 +1,20 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(TIDEDROP LANGUAGES CXX)
+project(TIDEDROP LANGUAGES C CXX)
+
+include(FetchContent)
+
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    raylib
+    GIT_REPOSITORY https://github.com/raysan5/raylib.git
+    GIT_TAG 5.5
+    GIT_SHALLOW TRUE
+    GIT_PROGRESS TRUE
+)
+
+FetchContent_MakeAvailable(raylib)
 
 add_library(tidedrop_core STATIC
     src/Board.cpp
@@ -15,7 +29,10 @@ target_compile_features(tidedrop_core PUBLIC cxx_std_17)
 
 add_executable(tidedrop src/main.cpp)
 
-target_link_libraries(tidedrop PRIVATE tidedrop_core)
+target_link_libraries(tidedrop PRIVATE
+    tidedrop_core
+    raylib
+)
 
 add_executable(board_test tests/BoardTest.cpp)
 
