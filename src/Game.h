@@ -18,7 +18,17 @@ private:
     PieceGenerator generator;
     Piece currentPiece;
 
-    bool tryApplyPiece(const Piece& candidate);
+    float gravityTimer = 0.0f;
+    static constexpr float GRAVITY_INTERVAL = 1.0f;
+
+    enum class ActionType
+    {
+        Move,
+        Rotate,
+        Fall
+    };
+
+    bool tryApplyPiece(const Piece& candidate, ActionType action);
 
     static constexpr Cell JLSTZ_KICKS[4][2][5] =
     {
@@ -76,6 +86,18 @@ private:
 
     void spawnNextPiece();
 
+    bool isGrounded() const;
+
+    static constexpr float LOCK_DELAY = 0.5f;
+    static constexpr int MAX_LOCK_RESETS = 15;
+
+    float lockTimer = 0.0f;
+    int lockResetCount = 0;
+
+    int lockAndSpawn();
+
+    int lowestRow = 0;
+
 public:
     Game();
     Game(const Board& initialBoard, PieceType firstType);
@@ -95,4 +117,6 @@ public:
     DropResult hardDrop();
 
     bool isGameOver() const;
+
+    void update(float deltaTime);
 };

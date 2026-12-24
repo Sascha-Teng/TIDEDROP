@@ -21,14 +21,31 @@ bool Game::canPlace(const Piece& piece) const
     return true;
 }
 
-bool Game::tryApplyPiece(const Piece& candidate)
+bool Game::tryApplyPiece(const Piece& candidate, ActionType action)
 {
-    if (canPlace(candidate))
+    if (!canPlace(candidate))
+        return false;
+
+    const bool wasGrounded = isGrounded();
+
+    currentPiece = candidate;
+
+    int currentRow = currentPiece.getRow();
+
+    if (currentRow > lowestRow)
     {
-        currentPiece = candidate;
-        return true;
+        lowestRow = currentRow;
+        lockResetCount = 0;
+        lockTimer = 0.0f;
     }
-    return false;
+    else if (wasGrounded && action != ActionType::Fall &&
+            lockResetCount < MAX_LOCK_RESETS)
+    {
+        lockTimer = 0.0f;
+        lockResetCount++;
+    }
+
+    return true;
 }
 
 bool Game::tryMove(int deltaRow, int deltaCol)
@@ -41,7 +58,11 @@ bool Game::tryMove(int deltaRow, int deltaCol)
         return false;
     Piece candidate = currentPiece;
     candidate.move(deltaRow, deltaCol);
-    return tryApplyPiece(candidate);
+        ActionType action = deltaRow == 1
+        ? ActionType::Fall
+        : ActionType::Move;
+
+    return tryApplyPiece(candidate, action);
 }
 
 const Piece& Game::getCurrentPiece() const
@@ -83,14 +104,14 @@ bool Game::tryRotate(int direction)
         : JLSTZ_KICKS[rotation][direction];
 
     if (pieceType == PieceType::O)
-        return tryApplyPiece(candidate);
+        return tryApplyPiece(candidate, ActionType::Rotate);
 
     for (const Cell& kick : kicks)
     {
         Piece adjusted = candidate;
         adjusted.move(kick.row, kick.col);
 
-        if (tryApplyPiece(adjusted))
+        if (tryApplyPiece(adjusted, ActionType::Rotate))
             return true;
     }
 
@@ -127,9 +148,10 @@ DropResult Game::hardDrop()
 
     Piece ghost = getGhostPiece();
     int distance = ghost.getRow() - currentPiece.getRow();
+
     currentPiece = ghost;
-    int clearRows = lockCurrentPiece();
-    spawnNextPiece();
+    int clearRows = lockAndSpawn();
+
     return {distance, clearRows};
 }
 
@@ -150,4 +172,69 @@ void Game::spawnNextPiece()
     PieceType pieceType = generator.next();
     currentPiece = createSpawnPiece(pieceType);
     if (!canPlace(currentPiece)) gameOver = true;
+}
+
+void Game::update(float deltaTime)
+{
+    while (deltaTime > 0.0f && !gameOver)
+    {
+        if (isGrounded())
+        {
+            if (lockResetCount >= MAX_LOCK_RESETS)
+            {
+                lockAndSpawn();
+                continue;
+            }
+
+            float remaining = LOCK_DELAY - lockTimer;
+
+            if (deltaTime < remaining)
+            {
+                lockTimer += deltaTime;
+                deltaTime = 0.0f;
+            }
+            else
+            {
+                deltaTime -= remaining;
+                lockAndSpawn();
+            }
+        }
+        else
+        {
+            float remaining = GRAVITY_INTERVAL - gravityTimer;
+
+            if (deltaTime < remaining)
+            {
+                gravityTimer += deltaTime;
+                deltaTime = 0.0f;
+            }
+            else
+            {
+                deltaTime -= remaining;
+                gravityTimer = 0.0f;
+                tryMove(1, 0);
+            }
+        }
+    }
+}
+
+bool Game::isGrounded() const
+{
+    Piece piece = currentPiece;
+    piece.move(1, 0);
+    return !canPlace(piece);
+}
+
+int Game::lockAndSpawn()
+{
+    int clearRows = lockCurrentPiece();
+    spawnNextPiece();
+
+    lowestRow = currentPiece.getRow();
+
+    gravityTimer = 0.0f;
+    lockTimer = 0.0f;
+    lockResetCount = 0;
+
+    return clearRows;
 }

@@ -74,6 +74,8 @@ int main()
 
         ClearBackground(BACKGROUND_COLOR);
 
+        game.update(GetFrameTime());
+
         drawBoard(game.getBoard());
 
         if (!game.isGameOver())

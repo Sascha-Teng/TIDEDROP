@@ -59,3 +59,9 @@ add_executable(piece_generator_test tests/PieceGeneratorTest.cpp)
 target_link_libraries(piece_generator_test PRIVATE tidedrop_core)
 
 add_test(NAME PieceGeneratorTest COMMAND piece_generator_test)
+
+add_executable(game_timing_test tests/GameTimingTest.cpp)
+
+target_link_libraries(game_timing_test PRIVATE tidedrop_core)
+
+add_test(NAME GameTimingTest COMMAND game_timing_test)
