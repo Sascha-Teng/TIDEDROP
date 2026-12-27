@@ -13,6 +13,9 @@ constexpr int BOARD_HEIGHT = Board::HEIGHT * CELL_SIZE;
 constexpr int BOARD_X = (SCREEN_WIDTH - BOARD_WIDTH) / 2;
 constexpr int BOARD_Y = (SCREEN_HEIGHT - BOARD_HEIGHT) / 2;
 
+constexpr float DAS = 0.15f;
+constexpr float ARR = 0.05f;
+
 constexpr Color BACKGROUND_COLOR = {214, 237, 240, 255};
 
 constexpr Color COLORS[8] =
@@ -53,6 +56,37 @@ void drawPiece(const Piece& piece, Color color)
         drawCell(cell.row, cell.col, color);
 }
 
+void drawOverlay(const char* title, const char* hint)
+{
+    DrawRectangle(
+        0, 0,
+        SCREEN_WIDTH, SCREEN_HEIGHT,
+        Fade(BLACK, 0.55f)
+    );
+
+    constexpr int TITLE_SIZE = 60;
+    constexpr int HINT_SIZE = 24;
+
+    int titleWidth = MeasureText(title, TITLE_SIZE);
+    int hintWidth = MeasureText(hint, HINT_SIZE);
+
+    DrawText(
+        title,
+        (SCREEN_WIDTH - titleWidth) / 2,
+        SCREEN_HEIGHT / 2 - 60,
+        TITLE_SIZE,
+        RAYWHITE
+    );
+
+    DrawText(
+        hint,
+        (SCREEN_WIDTH - hintWidth) / 2,
+        SCREEN_HEIGHT / 2 + 25,
+        HINT_SIZE,
+        LIGHTGRAY
+    );
+}
+
 int main()
 {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "TIDEDROP");
@@ -61,20 +95,67 @@ int main()
 
     Game game;
 
+    bool paused = false;
+
+    int moveDirection = 0;
+    float moveTimer = 0.0f;
+
     while (!WindowShouldClose())
     {
-        if (IsKeyPressed(KEY_LEFT)) game.tryMove(0, -1);
-        if (IsKeyPressed(KEY_RIGHT)) game.tryMove(0, 1);
-        if (IsKeyPressed(KEY_DOWN)) game.tryMove(1, 0);
-        if (IsKeyPressed(KEY_UP)) game.tryRotateClockwise();
-        if (IsKeyPressed(KEY_Z)) game.tryRotateCounterClockwise();
-        if (IsKeyPressed(KEY_SPACE)) game.hardDrop();
+        const float deltaTime = GetFrameTime();
+
+        const bool left = IsKeyDown(KEY_LEFT);
+        const bool right = IsKeyDown(KEY_RIGHT);
+
+        const int direction = static_cast<int>(right) - static_cast<int>(left);
+
+        const bool softDrop = IsKeyDown(KEY_DOWN);
+
+        if (IsKeyPressed(KEY_R))
+        {
+            game = Game();
+            paused = false;
+            moveDirection = 0;
+            moveTimer = 0.0f;
+        }
+        else if (IsKeyPressed(KEY_P) && !game.isGameOver())
+        {
+            paused = !paused;
+            moveDirection = 0;
+            moveTimer = 0.0f;
+        }
+        else if (!paused && !game.isGameOver())
+        {
+            game.update(deltaTime, softDrop);
+
+            if (direction != moveDirection)
+            {
+                moveDirection = direction;
+
+                if (direction != 0)
+                    game.tryMove(0, direction);
+
+                moveTimer = DAS;
+            }
+            else if (direction != 0)
+            {
+                moveTimer -= deltaTime;
+
+                while (moveTimer <= 0.0f)
+                {
+                    game.tryMove(0, direction);
+                    moveTimer += ARR;
+                }
+            }
+
+            if (IsKeyPressed(KEY_UP)) game.tryRotateClockwise();
+            if (IsKeyPressed(KEY_Z)) game.tryRotateCounterClockwise();
+            if (IsKeyPressed(KEY_SPACE)) game.hardDrop();
+        }
 
         BeginDrawing();
 
         ClearBackground(BACKGROUND_COLOR);
-
-        game.update(GetFrameTime());
 
         drawBoard(game.getBoard());
 
@@ -88,6 +169,11 @@ int main()
             drawPiece(ghost, Fade(color, 0.3f));
             drawPiece(current, color);
         }
+
+        if (game.isGameOver())
+            drawOverlay("GAME OVER", "Press R to restart");
+        else if (paused)
+            drawOverlay("PAUSED", "Press P to resume");
 
         DrawFPS(10, 10);
 

@@ -175,6 +175,26 @@ void testGameOverStopsTime()
             check(game.getBoard().getCell(row, col) == before.getCell(row, col),
                   "board changed after game over");
 }
+
+void testSoftDrop()
+{
+    Game game(Board{}, PieceType::T);
+
+    game.update(0.125f, true);
+
+    check(game.getCurrentPiece().getRow() == 2,
+          "incorrect soft drop speed");
+
+    game.update(0.375f);
+
+    check(game.getCurrentPiece().getRow() == 2,
+          "soft drop continued after release");
+
+    game.update(0.25f);
+
+    check(game.getCurrentPiece().getRow() == 3,
+          "lost gravity progress after soft drop");
+}
 } // namespace
 
 int main()
@@ -189,7 +209,8 @@ int main()
     testLowerLandingRestoresBudget();
     testHardDropResetsGravity();
     testGameOverStopsTime();
+    testSoftDrop();
 
-    std::cout << "All 10 game timing tests passed!\n";
+    std::cout << "All 11 game timing tests passed!\n";
     return 0;
 }

@@ -98,6 +98,8 @@ private:
 
     int lowestRow = 0;
 
+    static constexpr float SOFT_DROP_MULTIPLIER = 20.0f;
+
 public:
     Game();
     Game(const Board& initialBoard, PieceType firstType);
@@ -118,5 +120,5 @@ public:
 
     bool isGameOver() const;
 
-    void update(float deltaTime);
+    void update(float deltaTime, bool softDrop = false);
 };

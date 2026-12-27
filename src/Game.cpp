@@ -174,8 +174,10 @@ void Game::spawnNextPiece()
     if (!canPlace(currentPiece)) gameOver = true;
 }
 
-void Game::update(float deltaTime)
+void Game::update(float deltaTime, bool softDrop)
 {
+    const float speed = softDrop ? SOFT_DROP_MULTIPLIER : 1.0f;
+
     while (deltaTime > 0.0f && !gameOver)
     {
         if (isGrounded())
@@ -201,11 +203,11 @@ void Game::update(float deltaTime)
         }
         else
         {
-            float remaining = GRAVITY_INTERVAL - gravityTimer;
+            float remaining = (GRAVITY_INTERVAL - gravityTimer) / speed;
 
             if (deltaTime < remaining)
             {
-                gravityTimer += deltaTime;
+                gravityTimer += deltaTime * speed;
                 deltaTime = 0.0f;
             }
             else
