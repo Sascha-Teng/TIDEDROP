@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "raylib.h"
 #include "Board.h"
 #include "Piece.h"
@@ -56,6 +57,41 @@ void drawPiece(const Piece& piece, Color color)
         drawCell(cell.row, cell.col, color);
 }
 
+void drawPreviewPiece(PieceType type, int centerX,
+                      int centerY, int size)
+{
+    const Piece piece(type, 0, 0);
+    const auto cells = piece.getCells();
+    const Color color = getPieceColor(type);
+
+    int minRow = cells[0].row;
+    int maxRow = cells[0].row;
+    int minCol = cells[0].col;
+    int maxCol = cells[0].col;
+
+    for (const Cell& cell : cells)
+    {
+        minRow = std::min(minRow, cell.row);
+        maxRow = std::max(maxRow, cell.row);
+        minCol = std::min(minCol, cell.col);
+        maxCol = std::max(maxCol, cell.col);
+    }
+
+    const int width = (maxCol - minCol + 1) * size;
+    const int height = (maxRow - minRow + 1) * size;
+
+    const int startX = centerX - width / 2;
+    const int startY = centerY - height / 2;
+
+    for (const Cell& cell : cells)
+    {
+        int x = startX + (cell.col - minCol) * size;
+        int y = startY + (cell.row - minRow) * size;
+
+        DrawRectangle(x, y, size - 1, size - 1, color);
+    }
+}
+
 void drawOverlay(const char* title, const char* hint)
 {
     DrawRectangle(
@@ -85,6 +121,91 @@ void drawOverlay(const char* title, const char* hint)
         HINT_SIZE,
         LIGHTGRAY
     );
+}
+
+void drawNextPanel(const Game& game)
+{
+    constexpr int PANEL_WIDTH = 140;
+    constexpr int PANEL_HEIGHT = 440;
+
+    constexpr int PANEL_X = BOARD_X + BOARD_WIDTH + 40;
+    constexpr int PANEL_Y = BOARD_Y;
+
+    constexpr int PREVIEW_SIZE = 20;
+
+    DrawRectangle(
+        PANEL_X, PANEL_Y,
+        PANEL_WIDTH, PANEL_HEIGHT,
+        COLORS[0]
+    );
+
+    DrawText(
+        "NEXT",
+        PANEL_X + (PANEL_WIDTH - MeasureText("NEXT", 26)) / 2,
+        PANEL_Y + 20,
+        26,
+        RAYWHITE
+    );
+
+    int centerY = PANEL_Y + 90;
+
+    for (PieceType type : game.getNextQueue())
+    {
+        drawPreviewPiece(
+            type,
+            PANEL_X + PANEL_WIDTH / 2,
+            centerY,
+            PREVIEW_SIZE
+        );
+
+        centerY += 75;
+    }
+}
+
+void drawHoldPanel(const Game& game)
+{
+    constexpr int PANEL_WIDTH = 140;
+    constexpr int PANEL_HEIGHT = 150;
+
+    constexpr int PANEL_X = BOARD_X - PANEL_WIDTH - 40;
+    constexpr int PANEL_Y = BOARD_Y;
+
+    constexpr int PREVIEW_SIZE = 20;
+
+    DrawRectangle(
+        PANEL_X, PANEL_Y,
+        PANEL_WIDTH, PANEL_HEIGHT,
+        COLORS[0]
+    );
+
+    DrawText(
+        "HOLD",
+        PANEL_X + (PANEL_WIDTH - MeasureText("HOLD", 26)) / 2,
+        PANEL_Y + 20,
+        26,
+        RAYWHITE
+    );
+
+    const auto held = game.getHoldPiece();
+
+    if (held.has_value())
+    {
+        drawPreviewPiece(
+            held.value(),
+            PANEL_X + PANEL_WIDTH / 2,
+            PANEL_Y + 90,
+            PREVIEW_SIZE
+        );
+    }
+
+    if (!game.canHold() && !game.isGameOver())
+    {
+        DrawRectangle(
+            PANEL_X, PANEL_Y,
+            PANEL_WIDTH, PANEL_HEIGHT,
+            Fade(BLACK, 0.4f)
+        );
+    }
 }
 
 int main()
@@ -150,7 +271,15 @@ int main()
 
             if (IsKeyPressed(KEY_UP)) game.tryRotateClockwise();
             if (IsKeyPressed(KEY_Z)) game.tryRotateCounterClockwise();
-            if (IsKeyPressed(KEY_SPACE)) game.hardDrop();
+            if (IsKeyPressed(KEY_C) && game.tryHold())
+            {
+                moveDirection = 0;
+                moveTimer = 0.0f;
+            }
+            else if (IsKeyPressed(KEY_SPACE))
+            {
+                game.hardDrop();
+            }
         }
 
         BeginDrawing();
@@ -158,6 +287,8 @@ int main()
         ClearBackground(BACKGROUND_COLOR);
 
         drawBoard(game.getBoard());
+        drawNextPanel(game);
+        drawHoldPanel(game);
 
         if (!game.isGameOver())
         {

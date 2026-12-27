@@ -3,3 +3,6 @@
 
 #macOS system files
 .DS_Store
+
+# VS Code local configuration
+/.vscode/c_cpp_properties.json

@@ -3,12 +3,14 @@
 Game::Game()
     : board(), generator(), currentPiece(createSpawnPiece(generator.next()))
 {
+    fillNextQueue();
     gameOver = !canPlace(currentPiece);
 }
 
 Game::Game(const Board& initialBoard, PieceType firstType)
     : board(initialBoard), generator(), currentPiece(createSpawnPiece(firstType))
 {
+    fillNextQueue();
     gameOver = !canPlace(currentPiece);
 }
 
@@ -169,8 +171,13 @@ bool Game::isGameOver() const
 
 void Game::spawnNextPiece()
 {
-    PieceType pieceType = generator.next();
+    PieceType pieceType = nextQueue.front();
+    nextQueue.pop_front();
+
+    fillNextQueue();
+
     currentPiece = createSpawnPiece(pieceType);
+
     if (!canPlace(currentPiece)) gameOver = true;
 }
 
@@ -238,5 +245,57 @@ int Game::lockAndSpawn()
     lockTimer = 0.0f;
     lockResetCount = 0;
 
+    holdUsed = false;
+
     return clearRows;
+}
+
+void Game::fillNextQueue()
+{
+    while (nextQueue.size() < PREVIEW_COUNT)
+        nextQueue.push_back(generator.next());
+}
+
+const std::deque<PieceType>& Game::getNextQueue() const
+{
+    return nextQueue;
+}
+
+std::optional<PieceType> Game::getHoldPiece() const
+{
+    return holdPiece;
+}
+
+bool Game::canHold() const
+{
+    return !gameOver && !holdUsed;
+}
+
+bool Game::tryHold()
+{
+    if (!canHold()) return false;
+
+    const PieceType currentType = currentPiece.getType();
+
+    if (holdPiece.has_value())
+    {
+        currentPiece = createSpawnPiece(holdPiece.value());
+        holdPiece = currentType;
+    }
+    else
+    {
+        holdPiece = currentType;
+        spawnNextPiece();
+    }
+
+    holdUsed = true;
+
+    gravityTimer = 0.0f;
+    lockTimer = 0.0f;
+    lockResetCount = 0;
+    lowestRow = currentPiece.getRow();
+
+    gameOver = !canPlace(currentPiece);
+
+    return true;
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <deque>
+#include <optional>
 #include "Board.h"
 #include "Piece.h"
 #include "PieceGenerator.h"
@@ -100,6 +102,15 @@ private:
 
     static constexpr float SOFT_DROP_MULTIPLIER = 20.0f;
 
+    static constexpr int PREVIEW_COUNT = 5;
+
+    std::deque<PieceType> nextQueue;
+
+    void fillNextQueue();
+
+    std::optional<PieceType> holdPiece;
+    bool holdUsed = false;
+
 public:
     Game();
     Game(const Board& initialBoard, PieceType firstType);
@@ -121,4 +132,12 @@ public:
     bool isGameOver() const;
 
     void update(float deltaTime, bool softDrop = false);
+
+    const std::deque<PieceType>& getNextQueue() const;
+
+    bool tryHold();
+
+    std::optional<PieceType> getHoldPiece() const;
+
+    bool canHold() const;
 };
