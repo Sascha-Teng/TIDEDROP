@@ -336,6 +336,6 @@ int main()
     testNaturalLockScoring();
     testFourLineScoring();
 
-    std::cout << "All 11 game timing tests passed!\n";
+    std::cout << "All game timing tests passed!\n";
     return 0;
 }
