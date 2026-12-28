@@ -17,6 +17,34 @@ PieceGenerator::PieceGenerator()
 
 PieceType PieceGenerator::next()
 {
-    if (nextIndex == 7) refillBag();
-    return bag[nextIndex++];
+    PieceType type = bag[nextIndex++];
+
+    if (nextIndex == 7)
+        refillBag();
+
+    return type;
+}
+
+bool PieceGenerator::isAvailable(PieceType type) const
+{
+    for (int pos = nextIndex; pos < 7; pos++)
+        if (bag[pos] == type) return true;
+    return false;
+}
+
+bool PieceGenerator::tryTake(PieceType type)
+{
+    for (int pos = nextIndex; pos < 7; pos++)
+    {
+        if (bag[pos] == type)
+        {
+            std::swap(bag[pos], bag[nextIndex]);
+
+            next();
+
+            return true;
+        }
+    }
+
+    return false;
 }

@@ -19,4 +19,8 @@ public:
     PieceGenerator();
 
     PieceType next();
+
+    bool isAvailable(PieceType type) const;
+
+    bool tryTake(PieceType type);
 };

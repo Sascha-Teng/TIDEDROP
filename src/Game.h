@@ -12,13 +12,19 @@ struct DropResult
     int clearedRows;
 };
 
+enum class GameMode
+{
+    Classic,
+    Cooperative
+};
+
 class Game
 {
 
 private:
     Board board;
     PieceGenerator generator;
-    Piece currentPiece;
+    std::optional<Piece> currentPiece;
 
     float gravityTimer = 0.0f;
 
@@ -131,8 +137,15 @@ private:
         0.043f, 0.028f, 0.018f, 0.011f, 0.007f
     };
 
+    GameMode mode = GameMode::Classic;
+
+    static constexpr float WAIT_LIMIT = 1.45f;
+
+    float waitTimer = 0.0f;
+
 public:
     Game();
+
     Game(const Board& initialBoard, PieceType firstType);
 
     bool canPlace(const Piece& piece) const;
@@ -164,4 +177,14 @@ public:
     long long getScore() const;
     int getTotalLines() const;
     int getLevel() const;
+
+    explicit Game(GameMode mode);
+
+    GameMode getMode() const;
+
+    bool isWaitingForPiece() const;
+
+    float getWaitTimeRemaining() const;
+
+    bool enqueuePiece(PieceType type);
 };
