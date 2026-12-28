@@ -46,7 +46,7 @@ void InputController::update(
 {
     if (IsKeyPressed(KEY_R))
     {
-        game = Game();
+        game = Game(game.getMode());
         paused = false;
         resetMovement();
         return;
@@ -60,11 +60,20 @@ void InputController::update(
     }
 
     if (paused || game.isGameOver())
-        return;
+    return;
+
+    if (game.getMode() == GameMode::Cooperative)
+        handleCooperativeInput(game);
 
     const bool softDrop = IsKeyDown(KEY_DOWN);
 
     game.update(deltaTime, softDrop);
+
+    if (game.isWaitingForPiece() || game.isGameOver())
+    {
+        resetMovement();
+        return;
+    }
 
     handleHorizontalMovement(game, deltaTime);
 
@@ -81,5 +90,27 @@ void InputController::update(
     else if (IsKeyPressed(KEY_SPACE))
     {
         game.hardDrop();
+    }
+}
+
+void InputController::handleCooperativeInput(Game& game)
+{
+    constexpr int KEYS[7] =
+    {
+        KEY_ONE,
+        KEY_TWO,
+        KEY_THREE,
+        KEY_FOUR,
+        KEY_FIVE,
+        KEY_SIX,
+        KEY_SEVEN
+    };
+
+    for (int i = 0; i < 7; i++)
+    {
+        if (IsKeyPressed(KEYS[i]))
+        {
+            game.enqueuePiece(static_cast<PieceType>(i));
+        }
     }
 }

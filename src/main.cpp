@@ -13,7 +13,7 @@ int main()
 
     SetTargetFPS(60);
 
-    Game game;
+    Game game(GameMode::Cooperative);
     Renderer renderer;
     InputController input;
 

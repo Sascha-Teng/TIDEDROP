@@ -187,4 +187,8 @@ public:
     float getWaitTimeRemaining() const;
 
     bool enqueuePiece(PieceType type);
+
+    bool isPieceAvailable(PieceType type) const;
+
+    bool isNextQueueFull() const;
 };

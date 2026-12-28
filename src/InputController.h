@@ -15,6 +15,8 @@ private:
 
     void handleHorizontalMovement(Game& game, float deltaTime);
 
+    void handleCooperativeInput(Game& game);
+
 public:
     void update(Game& game, float deltaTime, bool& paused);
 };

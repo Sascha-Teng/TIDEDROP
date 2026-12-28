@@ -410,7 +410,7 @@ bool Game::enqueuePiece(PieceType type)
     if (gameOver)
         return false;
 
-    if (nextQueue.size() >= PREVIEW_COUNT)
+    if (isNextQueueFull())
         return false;
 
     if (!generator.tryTake(type))
@@ -419,4 +419,15 @@ bool Game::enqueuePiece(PieceType type)
     nextQueue.push_back(type);
 
     return true;
+}
+
+bool Game::isPieceAvailable(PieceType type) const
+{
+    return mode == GameMode::Cooperative &&
+           generator.isAvailable(type);
+}
+
+bool Game::isNextQueueFull() const
+{
+    return nextQueue.size() >= PREVIEW_COUNT;
 }

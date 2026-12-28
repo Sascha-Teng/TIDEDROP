@@ -236,6 +236,153 @@ namespace
         );
     }
 
+    void drawCooperativePanel(const Game& game)
+    {
+        constexpr int WIDTH = 230;
+        constexpr int HEIGHT = BOARD_HEIGHT;
+
+        constexpr int X = BOARD_X - 450;
+        constexpr int Y = BOARD_Y;
+
+        constexpr int CENTER_X = X + WIDTH / 2;
+
+        constexpr int PREVIEW_SIZE = 18;
+        constexpr int ROW_HEIGHT = 62;
+
+        const Color secondary = {165, 195, 210, 255};
+        const Color accent = {109, 211, 159, 255};
+        const Color warning = {255, 214, 102, 255};
+
+        DrawRectangle(X, Y, WIDTH, HEIGHT, COLORS[0]);
+
+        DrawText(
+            "PLAYER 2",
+            CENTER_X - MeasureText("PLAYER 2", 26) / 2,
+            Y + 20,
+            26,
+            RAYWHITE
+        );
+
+        DrawLine(
+            X + 16, Y + 58,
+            X + WIDTH - 16, Y + 58,
+            Fade(RAYWHITE, 0.2f)
+        );
+
+        for (int i = 0; i < 7; i++)
+        {
+            const PieceType type = static_cast<PieceType>(i);
+
+            const int centerY = Y + 94 + i * ROW_HEIGHT;
+
+            const bool available = game.isPieceAvailable(type);
+
+            DrawRectangle(
+                X + 20,
+                centerY - 17,
+                34, 34,
+                Fade(RAYWHITE, 0.12f)
+            );
+
+            const char* key = TextFormat("%d", i + 1);
+
+            DrawText(
+                key,
+                X + 37 - MeasureText(key, 22) / 2,
+                centerY - 11,
+                22,
+                RAYWHITE
+            );
+
+            drawPreviewPiece(
+                type,
+                X + 133,
+                centerY,
+                PREVIEW_SIZE
+            );
+
+            if (!available)
+            {
+                DrawRectangle(
+                    X + 10,
+                    centerY - 26,
+                    WIDTH - 20,
+                    52,
+                    Fade(BLACK, 0.65f)
+                );
+            }
+            else if (!game.isNextQueueFull() && !game.isGameOver())
+            {
+                DrawCircle(
+                    X + WIDTH - 22,
+                    centerY,
+                    4,
+                    accent
+                );
+            }
+        }
+
+        DrawLine(
+            X + 16, Y + 505,
+            X + WIDTH - 16, Y + 505,
+            Fade(RAYWHITE, 0.2f)
+        );
+
+        if (game.isGameOver())
+        {
+            DrawText(
+                "FINISHED",
+                CENTER_X - MeasureText("FINISHED", 20) / 2,
+                Y + 540,
+                20,
+                secondary
+            );
+        }
+        else if (game.isWaitingForPiece())
+        {
+            DrawText(
+                "WAITING",
+                CENTER_X - MeasureText("WAITING", 20) / 2,
+                Y + 519,
+                20,
+                warning
+            );
+
+            const char* timer = TextFormat(
+                "%.2f s",
+                game.getWaitTimeRemaining()
+            );
+
+            DrawText(
+                timer,
+                CENTER_X - MeasureText(timer, 28) / 2,
+                Y + 548,
+                28,
+                RAYWHITE
+            );
+        }
+        else if (game.isNextQueueFull())
+        {
+            DrawText(
+                "QUEUE FULL",
+                CENTER_X - MeasureText("QUEUE FULL", 20) / 2,
+                Y + 540,
+                20,
+                warning
+            );
+        }
+        else
+        {
+            DrawText(
+                "SELECT PIECE",
+                CENTER_X - MeasureText("SELECT PIECE", 20) / 2,
+                Y + 540,
+                20,
+                accent
+            );
+        }
+    }
+
     void drawStatsPanel(const Game& game)
     {
         constexpr int WIDTH = 140;
@@ -281,6 +428,9 @@ void Renderer::draw(const Game& game, bool paused) const
     drawHoldPanel(game);
     drawNextPanel(game);
     drawStatsPanel(game);
+
+    if (game.getMode() == GameMode::Cooperative)
+        drawCooperativePanel(game);
 
     if (!game.isGameOver() && !game.isWaitingForPiece())
     {
