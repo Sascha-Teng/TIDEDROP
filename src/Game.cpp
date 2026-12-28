@@ -2,17 +2,28 @@
 #include "Game.h"
 
 Game::Game()
-    : board(), generator(), currentPiece(createSpawnPiece(generator.next()))
+    : Game(GameMode::Classic)
 {
-    fillNextQueue();
-    gameOver = !canPlace(currentPiece);
+}
+
+Game::Game(GameMode mode)
+    : mode(mode)
+{
+    if (mode == GameMode::Classic)
+    {
+        currentPiece = createSpawnPiece(generator.next());
+
+        fillNextQueue();
+
+        gameOver = !canPlace(*currentPiece);
+    }
 }
 
 Game::Game(const Board& initialBoard, PieceType firstType)
     : board(initialBoard), generator(), currentPiece(createSpawnPiece(firstType))
 {
     fillNextQueue();
-    gameOver = !canPlace(currentPiece);
+    gameOver = !canPlace(*currentPiece);
 }
 
 bool Game::canPlace(const Piece& piece) const
@@ -33,7 +44,7 @@ bool Game::tryApplyPiece(const Piece& candidate, ActionType action)
 
     currentPiece = candidate;
 
-    int currentRow = currentPiece.getRow();
+    int currentRow = currentPiece->getRow();
 
     if (currentRow > lowestRow)
     {
@@ -53,13 +64,14 @@ bool Game::tryApplyPiece(const Piece& candidate, ActionType action)
 
 bool Game::tryMove(int deltaRow, int deltaCol)
 {
-    if (gameOver) return false;
+    if (gameOver || !currentPiece.has_value())
+        return false;
 
     if (!(deltaRow == 0 && deltaCol == -1 ||
         deltaRow == 0 && deltaCol == 1 ||
         deltaRow == 1 && deltaCol == 0))
         return false;
-    Piece candidate = currentPiece;
+    Piece candidate = *currentPiece;
     candidate.move(deltaRow, deltaCol);
 
     ActionType action = deltaRow == 1
@@ -71,7 +83,7 @@ bool Game::tryMove(int deltaRow, int deltaCol)
 
 const Piece& Game::getCurrentPiece() const
 {
-    return currentPiece;
+    return currentPiece.value();
 }
 
 const Board& Game::getBoard() const
@@ -91,15 +103,16 @@ bool Game::tryRotateCounterClockwise()
 
 bool Game::tryRotate(int direction)
 {
-    if (gameOver) return false;
+    if (gameOver || !currentPiece.has_value())
+        return false;
 
     if (direction != 0 && direction != 1)
         return false;
 
-    PieceType pieceType = currentPiece.getType();
-    int rotation = currentPiece.getRotation();
+    PieceType pieceType = currentPiece->getType();
+    int rotation = currentPiece->getRotation();
 
-    Piece candidate = currentPiece;
+    Piece candidate = *currentPiece;
     if (direction == 0) candidate.rotateClockwise();
     else candidate.rotateCounterClockwise();
 
@@ -124,8 +137,8 @@ bool Game::tryRotate(int direction)
 
 Piece Game::getGhostPiece() const
 {
-    Piece candidate = currentPiece;
-    Piece adjusted = currentPiece;
+    Piece candidate = getCurrentPiece();
+    Piece adjusted = candidate;
 
     adjusted.move(1, 0);
 
@@ -139,8 +152,8 @@ Piece Game::getGhostPiece() const
 
 int Game::lockCurrentPiece()
 {
-    int value = static_cast<int>(currentPiece.getType()) + 1;
-    auto cells = currentPiece.getCells();
+    int value = static_cast<int>(currentPiece->getType()) + 1;
+    auto cells = currentPiece->getCells();
     for (const Cell& cell : cells)
         board.setCell(cell.row, cell.col, value);
     return board.clearFullRows();
@@ -148,10 +161,11 @@ int Game::lockCurrentPiece()
 
 DropResult Game::hardDrop()
 {
-    if (gameOver) return {0, 0};
+    if (gameOver || !currentPiece.has_value())
+        return {0, 0};
 
     Piece ghost = getGhostPiece();
-    int distance = ghost.getRow() - currentPiece.getRow();
+    int distance = ghost.getRow() - currentPiece->getRow();
 
     score += 2LL * distance;
 
@@ -176,14 +190,26 @@ bool Game::isGameOver() const
 
 void Game::spawnNextPiece()
 {
+    if (nextQueue.empty())
+    {
+        currentPiece.reset();
+        waitTimer = 0.0f;
+        return;
+    }
+
     PieceType pieceType = nextQueue.front();
     nextQueue.pop_front();
 
-    fillNextQueue();
+    if (mode == GameMode::Classic)
+        fillNextQueue();
 
     currentPiece = createSpawnPiece(pieceType);
 
-    if (!canPlace(currentPiece)) gameOver = true;
+    lowestRow = currentPiece->getRow();
+
+    waitTimer = 0.0f;
+
+    gameOver = !canPlace(*currentPiece);
 }
 
 void Game::update(float deltaTime, bool softDrop)
@@ -192,6 +218,28 @@ void Game::update(float deltaTime, bool softDrop)
 
     while (deltaTime > 0.0f && !gameOver)
     {
+        if (isWaitingForPiece())
+        {
+            if (nextQueue.empty())
+            {
+                const float remaining = getWaitTimeRemaining();
+
+                if (deltaTime < remaining)
+                {
+                    waitTimer += deltaTime;
+                    return;
+                }
+
+                deltaTime -= remaining;
+
+                nextQueue.push_back(generator.next());
+            }
+
+            spawnNextPiece();
+
+            continue;
+        }
+
         if (isGrounded())
         {
             if (lockResetCount >= MAX_LOCK_RESETS)
@@ -237,7 +285,7 @@ void Game::update(float deltaTime, bool softDrop)
 
 bool Game::isGrounded() const
 {
-    Piece piece = currentPiece;
+    Piece piece = *currentPiece;
     piece.move(1, 0);
     return !canPlace(piece);
 }
@@ -252,8 +300,6 @@ int Game::lockAndSpawn()
     totalLines += clearRows;
 
     spawnNextPiece();
-
-    lowestRow = currentPiece.getRow();
 
     gravityTimer = 0.0f;
     lockTimer = 0.0f;
@@ -282,14 +328,14 @@ std::optional<PieceType> Game::getHoldPiece() const
 
 bool Game::canHold() const
 {
-    return !gameOver && !holdUsed;
+    return !gameOver && currentPiece.has_value() && !holdUsed;
 }
 
 bool Game::tryHold()
 {
     if (!canHold()) return false;
 
-    const PieceType currentType = currentPiece.getType();
+    const PieceType currentType = currentPiece->getType();
 
     if (holdPiece.has_value())
     {
@@ -307,9 +353,12 @@ bool Game::tryHold()
     gravityTimer = 0.0f;
     lockTimer = 0.0f;
     lockResetCount = 0;
-    lowestRow = currentPiece.getRow();
 
-    gameOver = !canPlace(currentPiece);
+    if (currentPiece.has_value())
+    {
+        lowestRow = currentPiece->getRow();
+        gameOver = !canPlace(*currentPiece);
+    }
 
     return true;
 }
@@ -333,4 +382,41 @@ float Game::getGravityInterval() const
 {
     const int level = std::min(getLevel(), MAX_SPEED_LEVEL);
     return GRAVITY_INTERVALS[level - 1];
+}
+
+bool Game::isWaitingForPiece() const
+{
+    return !gameOver && !currentPiece.has_value();
+}
+
+GameMode Game::getMode() const
+{
+    return mode;
+}
+
+float Game::getWaitTimeRemaining() const
+{
+    if (!isWaitingForPiece())
+        return 0.0f;
+
+    return std::max(0.0f, WAIT_LIMIT - waitTimer);
+}
+
+bool Game::enqueuePiece(PieceType type)
+{
+    if (mode != GameMode::Cooperative)
+        return false;
+
+    if (gameOver)
+        return false;
+
+    if (nextQueue.size() >= PREVIEW_COUNT)
+        return false;
+
+    if (!generator.tryTake(type))
+        return false;
+
+    nextQueue.push_back(type);
+
+    return true;
 }

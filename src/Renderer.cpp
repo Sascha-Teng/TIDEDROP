@@ -282,7 +282,7 @@ void Renderer::draw(const Game& game, bool paused) const
     drawNextPanel(game);
     drawStatsPanel(game);
 
-    if (!game.isGameOver())
+    if (!game.isGameOver() && !game.isWaitingForPiece())
     {
         const Piece& current = game.getCurrentPiece();
         const Piece ghost = game.getGhostPiece();

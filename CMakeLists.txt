@@ -69,3 +69,16 @@ add_executable(game_timing_test tests/GameTimingTest.cpp)
 target_link_libraries(game_timing_test PRIVATE tidedrop_core)
 
 add_test(NAME GameTimingTest COMMAND game_timing_test)
+
+add_executable(cooperative_mode_test
+    tests/CooperativeModeTest.cpp
+)
+
+target_link_libraries(cooperative_mode_test PRIVATE
+    tidedrop_core
+)
+
+add_test(
+    NAME CooperativeModeTest
+    COMMAND cooperative_mode_test
+)
