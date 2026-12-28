@@ -27,7 +27,11 @@ target_include_directories(tidedrop_core PUBLIC src)
 
 target_compile_features(tidedrop_core PUBLIC cxx_std_17)
 
-add_executable(tidedrop src/main.cpp)
+add_executable(tidedrop
+    src/main.cpp
+    src/Renderer.cpp
+    src/InputController.cpp
+)
 
 target_link_libraries(tidedrop PRIVATE
     tidedrop_core
