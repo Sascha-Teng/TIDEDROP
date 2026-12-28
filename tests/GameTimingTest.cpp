@@ -230,6 +230,91 @@ void testHold()
     assert(game.getCurrentPiece().getRotation() == 0);
     assert(game.getCurrentPiece().getRow() == 0);
 }
+
+void testInitialScore()
+{
+    Game game(Board{}, PieceType::T);
+
+    assert(game.getScore() == 0);
+    assert(game.getLevel() == 1);
+    assert(game.getTotalLines() == 0);
+
+    game.update(0.875f);
+
+    assert(game.getCurrentPiece().getRow() == 0);
+
+    game.update(0.125f);
+
+    assert(game.getCurrentPiece().getRow() == 1);
+    assert(game.getScore() == 0);
+}
+
+void testDropScoring()
+{
+    Game game(Board{}, PieceType::T);
+
+    game.update(0.26f, true);
+
+    assert(game.getCurrentPiece().getRow() == 5);
+    assert(game.getScore() == 5);
+
+    const DropResult result = game.hardDrop();
+
+    assert(result.dropDistance == 13);
+    assert(result.clearedRows == 0);
+
+    assert(game.getScore() == 31);
+    assert(game.getTotalLines() == 0);
+}
+
+void testNaturalLockScoring()
+{
+    Board board;
+
+    for (int row = 18; row <= 19; row++)
+    {
+        for (int col = 0; col < Board::WIDTH; col++)
+        {
+            if (col != 4 && col != 5)
+                board.setCell(row, col, 1);
+        }
+    }
+
+    Game game(board, PieceType::O);
+
+    game.update(18.5f);
+
+    assert(game.getScore() == 300);
+    assert(game.getTotalLines() == 2);
+    assert(game.getLevel() == 1);
+}
+
+void testFourLineScoring()
+{
+    Board board;
+
+    for (int row = 16; row <= 19; row++)
+    {
+        for (int col = 0; col < Board::WIDTH; col++)
+        {
+            if (col != 5)
+                board.setCell(row, col, 1);
+        }
+    }
+
+    Game game(board, PieceType::I);
+
+    const bool rotated = game.tryRotateClockwise();
+    assert(rotated);
+
+    const DropResult result = game.hardDrop();
+
+    assert(result.dropDistance == 16);
+    assert(result.clearedRows == 4);
+
+    assert(game.getTotalLines() == 4);
+    assert(game.getScore() == 832);
+}
 }
 
 int main()
@@ -246,6 +331,10 @@ int main()
     testGameOverStopsTime();
     testSoftDrop();
     testHold();
+    testInitialScore();
+    testDropScoring();
+    testNaturalLockScoring();
+    testFourLineScoring();
 
     std::cout << "All 11 game timing tests passed!\n";
     return 0;

@@ -208,6 +208,66 @@ void drawHoldPanel(const Game& game)
     }
 }
 
+void drawStat(const char* label, const char* value,
+              int centerX, int y)
+{
+    constexpr int LABEL_SIZE = 18;
+    int valueSize = 30;
+
+    while (valueSize > 10 && MeasureText(value, valueSize) > 120)
+        valueSize--;
+
+    DrawText(
+        label,
+        centerX - MeasureText(label, LABEL_SIZE) / 2,
+        y,
+        LABEL_SIZE,
+        Color{165, 195, 210, 255}
+    );
+
+    DrawText(
+        value,
+        centerX - MeasureText(value, valueSize) / 2,
+        y + 26,
+        valueSize,
+        RAYWHITE
+    );
+}
+
+void drawStatsPanel(const Game& game)
+{
+    constexpr int WIDTH = 140;
+    constexpr int HEIGHT = 270;
+
+    constexpr int X = BOARD_X - WIDTH - 40;
+    constexpr int Y = BOARD_Y + 170;
+
+    constexpr int CENTER_X = X + WIDTH / 2;
+
+    DrawRectangle(X, Y, WIDTH, HEIGHT, COLORS[0]);
+
+    drawStat(
+        "SCORE",
+        TextFormat("%lld", game.getScore()),
+        CENTER_X,
+        Y + 22
+    );
+
+    drawStat(
+        "LEVEL",
+        TextFormat("%d", game.getLevel()),
+        CENTER_X,
+        Y + 105
+    );
+
+    drawStat(
+        "LINES",
+        TextFormat("%d", game.getTotalLines()),
+        CENTER_X,
+        Y + 188
+    );
+}
+
 int main()
 {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "TIDEDROP");
@@ -287,8 +347,9 @@ int main()
         ClearBackground(BACKGROUND_COLOR);
 
         drawBoard(game.getBoard());
-        drawNextPanel(game);
         drawHoldPanel(game);
+        drawNextPanel(game);
+        drawStatsPanel(game);
 
         if (!game.isGameOver())
         {

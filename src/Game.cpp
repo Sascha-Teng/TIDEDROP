@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "Game.h"
 
 Game::Game()
@@ -60,7 +61,8 @@ bool Game::tryMove(int deltaRow, int deltaCol)
         return false;
     Piece candidate = currentPiece;
     candidate.move(deltaRow, deltaCol);
-        ActionType action = deltaRow == 1
+
+    ActionType action = deltaRow == 1
         ? ActionType::Fall
         : ActionType::Move;
 
@@ -151,7 +153,10 @@ DropResult Game::hardDrop()
     Piece ghost = getGhostPiece();
     int distance = ghost.getRow() - currentPiece.getRow();
 
+    score += 2LL * distance;
+
     currentPiece = ghost;
+
     int clearRows = lockAndSpawn();
 
     return {distance, clearRows};
@@ -210,7 +215,7 @@ void Game::update(float deltaTime, bool softDrop)
         }
         else
         {
-            float remaining = (GRAVITY_INTERVAL - gravityTimer) / speed;
+            float remaining = (getGravityInterval() - gravityTimer) / speed;
 
             if (deltaTime < remaining)
             {
@@ -221,7 +226,10 @@ void Game::update(float deltaTime, bool softDrop)
             {
                 deltaTime -= remaining;
                 gravityTimer = 0.0f;
-                tryMove(1, 0);
+                const bool moved = tryMove(1, 0);
+
+                if (moved && softDrop)
+                    score++;
             }
         }
     }
@@ -237,6 +245,12 @@ bool Game::isGrounded() const
 int Game::lockAndSpawn()
 {
     int clearRows = lockCurrentPiece();
+
+    if (clearRows >= 0 && clearRows <= 4)
+        score += 1LL * LINE_SCORES[clearRows] * getLevel();
+
+    totalLines += clearRows;
+
     spawnNextPiece();
 
     lowestRow = currentPiece.getRow();
@@ -298,4 +312,25 @@ bool Game::tryHold()
     gameOver = !canPlace(currentPiece);
 
     return true;
+}
+
+long long Game::getScore() const
+{
+    return score;
+}
+
+int Game::getTotalLines() const
+{
+    return totalLines;
+}
+
+int Game::getLevel() const
+{
+    return totalLines / LINES_PER_LEVEL + 1;
+}
+
+float Game::getGravityInterval() const
+{
+    const int level = std::min(getLevel(), MAX_SPEED_LEVEL);
+    return GRAVITY_INTERVALS[level - 1];
 }
