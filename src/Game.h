@@ -1,5 +1,7 @@
 #pragma once
 
+#include <deque>
+#include <optional>
 #include "Board.h"
 #include "Piece.h"
 #include "PieceGenerator.h"
@@ -18,7 +20,16 @@ private:
     PieceGenerator generator;
     Piece currentPiece;
 
-    bool tryApplyPiece(const Piece& candidate);
+    float gravityTimer = 0.0f;
+
+    enum class ActionType
+    {
+        Move,
+        Rotate,
+        Fall
+    };
+
+    bool tryApplyPiece(const Piece& candidate, ActionType action);
 
     static constexpr Cell JLSTZ_KICKS[4][2][5] =
     {
@@ -76,6 +87,50 @@ private:
 
     void spawnNextPiece();
 
+    bool isGrounded() const;
+
+    static constexpr float LOCK_DELAY = 0.5f;
+    static constexpr int MAX_LOCK_RESETS = 15;
+
+    float lockTimer = 0.0f;
+    int lockResetCount = 0;
+
+    int lockAndSpawn();
+
+    int lowestRow = 0;
+
+    static constexpr float SOFT_DROP_MULTIPLIER = 20.0f;
+
+    static constexpr int PREVIEW_COUNT = 5;
+
+    std::deque<PieceType> nextQueue;
+
+    void fillNextQueue();
+
+    std::optional<PieceType> holdPiece;
+    bool holdUsed = false;
+
+    long long score = 0;
+    int totalLines = 0;
+
+    static constexpr int LINES_PER_LEVEL = 10;
+
+    static constexpr int LINE_SCORES[5] =
+    {
+        0, 100, 300, 500, 800
+    };
+
+    float getGravityInterval() const;
+
+    static constexpr int MAX_SPEED_LEVEL = 15;
+
+    static constexpr float GRAVITY_INTERVALS[MAX_SPEED_LEVEL] =
+    {
+        1.000f, 0.793f, 0.618f, 0.473f, 0.355f,
+        0.262f, 0.190f, 0.135f, 0.094f, 0.064f,
+        0.043f, 0.028f, 0.018f, 0.011f, 0.007f
+    };
+
 public:
     Game();
     Game(const Board& initialBoard, PieceType firstType);
@@ -95,4 +150,18 @@ public:
     DropResult hardDrop();
 
     bool isGameOver() const;
+
+    void update(float deltaTime, bool softDrop = false);
+
+    const std::deque<PieceType>& getNextQueue() const;
+
+    bool tryHold();
+
+    std::optional<PieceType> getHoldPiece() const;
+
+    bool canHold() const;
+
+    long long getScore() const;
+    int getTotalLines() const;
+    int getLevel() const;
 };
