@@ -416,6 +416,52 @@ namespace
             Y + 188
         );
     }
+
+    void drawCenteredText(
+        const char* text,
+        int centerX,
+        int y,
+        int fontSize,
+        Color color)
+    {
+        const int width = MeasureText(text, fontSize);
+
+        DrawText(
+            text,
+            centerX - width / 2,
+            y,
+            fontSize,
+            color
+        );
+    }
+
+    void drawKeyHint(
+        const char* key,
+        const char* description,
+        int x,
+        int y)
+    {
+        DrawRectangle(
+            x, y, 150, 36,
+            Fade(RAYWHITE, 0.12f)
+        );
+
+        drawCenteredText(
+            key,
+            x + 75,
+            y + 8,
+            20,
+            COLORS[1]
+        );
+
+        DrawText(
+            description,
+            x + 175,
+            y + 8,
+            20,
+            RAYWHITE
+        );
+    }
 } // namespace
 
 void Renderer::draw(const Game& game, bool paused) const
@@ -449,6 +495,272 @@ void Renderer::draw(const Game& game, bool paused) const
         drawOverlay("PAUSED", "Press P to resume");
 
     DrawFPS(10, 10);
+
+    EndDrawing();
+}
+
+void Renderer::drawMainMenu(int selectedIndex) const
+{
+    constexpr int CENTER_X = SCREEN_WIDTH / 2;
+
+    constexpr int BUTTON_WIDTH = 340;
+    constexpr int BUTTON_HEIGHT = 54;
+    constexpr int BUTTON_GAP = 14;
+    constexpr int START_Y = 240;
+
+    constexpr const char* OPTIONS[] =
+    {
+        "CLASSIC",
+        "COOPERATIVE",
+        "HOW TO PLAY",
+        "RECORDS",
+        "EXIT"
+    };
+
+    BeginDrawing();
+
+    ClearBackground(BACKGROUND_COLOR);
+
+    drawCenteredText(
+        "TIDEDROP",
+        CENTER_X, 72, 88, COLORS[0]
+    );
+
+    drawCenteredText(
+        "A LITTLE GAME BY THE SEA",
+        CENTER_X, 172, 20,
+        Color{80, 135, 150, 255}
+    );
+
+    for (int i = 0; i < 5; i++)
+    {
+        const bool selected = (i == selectedIndex);
+
+        const int x = CENTER_X - BUTTON_WIDTH / 2;
+        const int y = START_Y +
+            i * (BUTTON_HEIGHT + BUTTON_GAP);
+
+        const Color buttonColor = selected
+            ? COLORS[0]
+            : Fade(RAYWHITE, 0.65f);
+
+        const Color textColor = selected
+            ? RAYWHITE
+            : COLORS[0];
+
+        DrawRectangle(
+            x, y,
+            BUTTON_WIDTH, BUTTON_HEIGHT,
+            buttonColor
+        );
+
+        if (selected)
+        {
+            DrawRectangle(
+                x, y,
+                6, BUTTON_HEIGHT,
+                COLORS[1]
+            );
+
+            DrawText(
+                ">",
+                x + 20, y + 14,
+                26, COLORS[1]
+            );
+        }
+
+        drawCenteredText(
+            OPTIONS[i],
+            CENTER_X,
+            y + 14,
+            26,
+            textColor
+        );
+    }
+
+    drawCenteredText(
+        "UP / DOWN     SELECT        ENTER     CONFIRM",
+        CENTER_X, 640, 18,
+        Color{80, 135, 150, 255}
+    );
+
+    EndDrawing();
+}
+
+void Renderer::drawHowToPlay() const
+{
+    constexpr int LEFT_X = 120;
+    constexpr int RIGHT_X = 660;
+    constexpr int PANEL_Y = 145;
+
+    constexpr int PANEL_WIDTH = 500;
+    constexpr int PANEL_HEIGHT = 450;
+
+    constexpr Color SECONDARY = {165, 195, 210, 255};
+
+    BeginDrawing();
+
+    ClearBackground(BACKGROUND_COLOR);
+
+    drawCenteredText(
+        "HOW TO PLAY",
+        SCREEN_WIDTH / 2,
+        48, 56, COLORS[0]
+    );
+
+    // Player 1
+    DrawRectangle(
+        LEFT_X, PANEL_Y,
+        PANEL_WIDTH, PANEL_HEIGHT,
+        COLORS[0]
+    );
+
+    drawCenteredText(
+        "PLAYER 1",
+        LEFT_X + PANEL_WIDTH / 2,
+        PANEL_Y + 22,
+        30, RAYWHITE
+    );
+
+    constexpr int KEY_X = LEFT_X + 30;
+    constexpr int KEY_Y = PANEL_Y + 75;
+    constexpr int GAP = 44;
+
+    drawKeyHint("LEFT / RIGHT", "Move",
+                KEY_X, KEY_Y);
+
+    drawKeyHint("DOWN", "Soft drop",
+                KEY_X, KEY_Y + GAP);
+
+    drawKeyHint("UP", "Rotate clockwise",
+                KEY_X, KEY_Y + GAP * 2);
+
+    drawKeyHint("Z", "Rotate CCW",
+                KEY_X, KEY_Y + GAP * 3);
+
+    drawKeyHint("SPACE", "Hard drop",
+                KEY_X, KEY_Y + GAP * 4);
+
+    drawKeyHint("C", "Hold piece",
+                KEY_X, KEY_Y + GAP * 5);
+
+    drawKeyHint("P", "Pause / Resume",
+                KEY_X, KEY_Y + GAP * 6);
+
+    drawKeyHint("R", "Restart",
+                KEY_X, KEY_Y + GAP * 7);
+
+    // Player 2
+    DrawRectangle(
+        RIGHT_X, PANEL_Y,
+        PANEL_WIDTH, PANEL_HEIGHT,
+        COLORS[0]
+    );
+
+    constexpr int RIGHT_CENTER = RIGHT_X + PANEL_WIDTH / 2;
+
+    drawCenteredText(
+        "PLAYER 2",
+        RIGHT_CENTER,
+        PANEL_Y + 22,
+        30, RAYWHITE
+    );
+
+    drawCenteredText(
+        "COOPERATIVE MODE",
+        RIGHT_CENTER,
+        PANEL_Y + 68,
+        20, COLORS[4]
+    );
+
+    for (int i = 0; i < 7; i++)
+    {
+        const int x = RIGHT_CENTER + (i - 3) * 64;
+
+        drawPreviewPiece(
+            static_cast<PieceType>(i),
+            x,
+            PANEL_Y + 138,
+            13
+        );
+
+        drawCenteredText(
+            TextFormat("%d", i + 1),
+            x,
+            PANEL_Y + 170,
+            20, RAYWHITE
+        );
+    }
+
+    DrawLine(
+        RIGHT_X + 30, PANEL_Y + 210,
+        RIGHT_X + PANEL_WIDTH - 30, PANEL_Y + 210,
+        Fade(RAYWHITE, 0.2f)
+    );
+
+    drawCenteredText(
+        "Press 1-7 to select a piece.",
+        RIGHT_CENTER, PANEL_Y + 235,
+        20, RAYWHITE
+    );
+
+    drawCenteredText(
+        "Each piece is available once per bag.",
+        RIGHT_CENTER, PANEL_Y + 275,
+        18, SECONDARY
+    );
+
+    drawCenteredText(
+        "Queue up to 5 pieces.",
+        RIGHT_CENTER, PANEL_Y + 310,
+        18, SECONDARY
+    );
+
+    drawCenteredText(
+        "Empty queue? A random piece",
+        RIGHT_CENTER, PANEL_Y + 355,
+        18, SECONDARY
+    );
+
+    drawCenteredText(
+        "will appear after 1.45 seconds.",
+        RIGHT_CENTER, PANEL_Y + 382,
+        18, SECONDARY
+    );
+
+    // Footer
+    drawCenteredText(
+        "ESC     RETURN TO MENU",
+        SCREEN_WIDTH / 2,
+        650, 22, COLORS[0]
+    );
+
+    EndDrawing();
+}
+
+void Renderer::drawRecords() const
+{
+    BeginDrawing();
+
+    ClearBackground(BACKGROUND_COLOR);
+
+    drawCenteredText(
+        "RECORDS",
+        SCREEN_WIDTH / 2,
+        100, 56, COLORS[0]
+    );
+
+    drawCenteredText(
+        "No records yet",
+        SCREEN_WIDTH / 2,
+        330, 28, COLORS[0]
+    );
+
+    drawCenteredText(
+        "ESC     RETURN TO MENU",
+        SCREEN_WIDTH / 2,
+        650, 22, COLORS[0]
+    );
 
     EndDrawing();
 }
