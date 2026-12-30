@@ -6,3 +6,6 @@
 
 # VS Code local configuration
 /.vscode/c_cpp_properties.json
+
+# Local game records
+/records.txt

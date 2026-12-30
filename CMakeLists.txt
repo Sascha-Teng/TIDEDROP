@@ -21,6 +21,7 @@ add_library(tidedrop_core STATIC
     src/Piece.cpp
     src/Game.cpp
     src/PieceGenerator.cpp
+    src/RecordManager.cpp
 )
 
 target_include_directories(tidedrop_core PUBLIC src)
@@ -81,4 +82,17 @@ target_link_libraries(cooperative_mode_test PRIVATE
 add_test(
     NAME CooperativeModeTest
     COMMAND cooperative_mode_test
+)
+
+add_executable(record_manager_test
+    tests/RecordManagerTest.cpp
+)
+
+target_link_libraries(record_manager_test PRIVATE
+    tidedrop_core
+)
+
+add_test(
+    NAME RecordManagerTest
+    COMMAND record_manager_test
 )

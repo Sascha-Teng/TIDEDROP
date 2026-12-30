@@ -1,8 +1,13 @@
 #include <optional>
+#include <ctime>
+#include <filesystem>
+#include <iostream>
+
 #include "raylib.h"
 #include "Game.h"
 #include "Renderer.h"
 #include "InputController.h"
+#include "RecordManager.h"
 
 enum class Scene
 {
@@ -32,6 +37,15 @@ int main()
 
     Renderer renderer;
     InputController input;
+
+    const std::string recordPath = "records.txt";
+    RecordManager recordManager(recordPath);
+
+    const bool canSaveRecords =
+        !std::filesystem::exists(recordPath) || recordManager.load();
+
+    if (!canSaveRecords)
+        std::cerr << "Failed to load records.\n";
 
     bool paused = false;
     bool running = true;
@@ -97,8 +111,25 @@ int main()
                     input = InputController{};
                     break;
                 }
+                const bool wasGameOver = game->isGameOver();
+
                 input.update(*game, deltaTime, paused);
 
+                if (!wasGameOver && game->isGameOver())
+                {
+                    GameRecord record{};
+
+                    record.mode = game->getMode();
+                    record.score = game->getScore();
+                    record.level = game->getLevel();
+                    record.lines = game->getTotalLines();
+                    record.timestamp = std::time(nullptr);
+
+                    recordManager.addRecord(record);
+
+                    if (canSaveRecords && !recordManager.save())
+                        std::cerr << "Failed to save records.\n";
+                }
                 break;
             }
             case Scene::HowToPlay:
