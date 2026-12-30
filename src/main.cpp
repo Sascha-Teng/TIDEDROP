@@ -2,6 +2,7 @@
 #include <ctime>
 #include <filesystem>
 #include <iostream>
+#include <vector>
 
 #include "raylib.h"
 #include "Game.h"
@@ -52,6 +53,20 @@ int main()
 
     int selectedIndex = 0;
 
+    GameMode recordMode = GameMode::Classic;
+
+    bool showTopRecords = true;
+
+    std::vector<GameRecord> displayedRecords;
+
+    auto refreshRecords = [&]()
+    {
+        if (showTopRecords)
+            displayedRecords = recordManager.getTopRecords(recordMode);
+        else
+            displayedRecords = recordManager.getRecentRecords(recordMode);
+    };
+
     while (running && !WindowShouldClose())
     {
         const float deltaTime = GetFrameTime();
@@ -89,6 +104,9 @@ int main()
                             break;
 
                         case 3:
+                            recordMode = GameMode::Classic;
+                            showTopRecords = true;
+                            refreshRecords();
                             scene = Scene::Records;
                             break;
 
@@ -133,10 +151,35 @@ int main()
                 break;
             }
             case Scene::HowToPlay:
-            case Scene::Records:
             {
                 if (IsKeyPressed(KEY_ESCAPE))
                     scene = Scene::MainMenu;
+
+                break;
+            }
+
+            case Scene::Records:
+            {
+                if (IsKeyPressed(KEY_ESCAPE))
+                {
+                    scene = Scene::MainMenu;
+                    break;
+                }
+
+                if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT))
+                {
+                    recordMode = (recordMode == GameMode::Classic)
+                        ? GameMode::Cooperative
+                        : GameMode::Classic;
+
+                    refreshRecords();
+                }
+
+                if (IsKeyPressed(KEY_TAB))
+                {
+                    showTopRecords = !showTopRecords;
+                    refreshRecords();
+                }
 
                 break;
             }
@@ -159,8 +202,12 @@ int main()
                 break;
 
             case Scene::Records:
-                renderer.drawRecords();
-                break;
+            renderer.drawRecords(
+                displayedRecords,
+                recordMode,
+                showTopRecords
+            );
+            break;
         }
     }
 

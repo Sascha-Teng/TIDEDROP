@@ -1,6 +1,8 @@
-#include "Renderer.h"
-
+#include <ctime>
+#include <string>
 #include <algorithm>
+
+#include "Renderer.h"
 #include "raylib.h"
 #include "Board.h"
 #include "Piece.h"
@@ -462,6 +464,26 @@ namespace
             RAYWHITE
         );
     }
+
+    std::string formatTimestamp(std::time_t timestamp)
+    {
+        const std::tm* timeInfo = std::localtime(&timestamp);
+
+        if (timeInfo == nullptr)
+            return "--";
+
+        char buffer[32];
+
+        if (std::strftime(
+            buffer,
+            sizeof(buffer),
+            "%Y-%m-%d %H:%M",
+            timeInfo
+        ) == 0)
+            return "--";
+
+        return buffer;
+    }
 } // namespace
 
 void Renderer::draw(const Game& game, bool paused) const
@@ -738,28 +760,190 @@ void Renderer::drawHowToPlay() const
     EndDrawing();
 }
 
-void Renderer::drawRecords() const
+void Renderer::drawRecords(
+    const std::vector<GameRecord>& records,
+    GameMode mode,
+    bool showTopRecords
+) const
 {
+    constexpr int CENTER_X = SCREEN_WIDTH / 2;
+
+    constexpr int PANEL_X = 150;
+    constexpr int PANEL_Y = 175;
+    constexpr int PANEL_WIDTH = 980;
+    constexpr int PANEL_HEIGHT = 450;
+
+    constexpr int RANK_X = 220;
+    constexpr int SCORE_X = 420;
+    constexpr int LEVEL_X = 625;
+    constexpr int LINES_X = 760;
+    constexpr int DATE_X = 970;
+
+    constexpr int ROW_HEIGHT = 38;
+
+    constexpr Color GOLD_COLOR = {255, 214, 102, 255};
+    constexpr Color SILVER_COLOR = {205, 220, 235, 255};
+    constexpr Color BRONZE_COLOR = {224, 157, 107, 255};
+    constexpr Color SECONDARY = {165, 195, 210, 255};
+
     BeginDrawing();
 
     ClearBackground(BACKGROUND_COLOR);
 
+    // 页面标题
     drawCenteredText(
         "RECORDS",
-        SCREEN_WIDTH / 2,
-        100, 56, COLORS[0]
+        CENTER_X,
+        35, 54, COLORS[0]
+    );
+
+    // 游戏模式
+    const char* modeText =
+        mode == GameMode::Classic
+        ? "<  CLASSIC  >"
+        : "<  COOPERATIVE  >";
+
+    drawCenteredText(
+        modeText,
+        CENTER_X - 190,
+        115, 26, COLORS[0]
+    );
+
+    // 排行榜类型
+    drawCenteredText(
+        showTopRecords ? "TOP 10" : "RECENT",
+        CENTER_X + 190,
+        115, 26, COLORS[0]
+    );
+
+    // 数据面板
+    DrawRectangle(
+        PANEL_X, PANEL_Y,
+        PANEL_WIDTH, PANEL_HEIGHT,
+        COLORS[0]
+    );
+
+    // 表头
+    constexpr int HEADER_Y = PANEL_Y + 18;
+
+    drawCenteredText(
+        showTopRecords ? "RANK" : "NO.",
+        RANK_X, HEADER_Y, 20, COLORS[1]
     );
 
     drawCenteredText(
-        "No records yet",
-        SCREEN_WIDTH / 2,
-        330, 28, COLORS[0]
+        "SCORE",
+        SCORE_X, HEADER_Y, 20, COLORS[1]
     );
 
     drawCenteredText(
-        "ESC     RETURN TO MENU",
-        SCREEN_WIDTH / 2,
-        650, 22, COLORS[0]
+        "LEVEL",
+        LEVEL_X, HEADER_Y, 20, COLORS[1]
+    );
+
+    drawCenteredText(
+        "LINES",
+        LINES_X, HEADER_Y, 20, COLORS[1]
+    );
+
+    drawCenteredText(
+        "DATE",
+        DATE_X, HEADER_Y, 20, COLORS[1]
+    );
+
+    DrawLine(
+        PANEL_X + 20,
+        PANEL_Y + 52,
+        PANEL_X + PANEL_WIDTH - 20,
+        PANEL_Y + 52,
+        Fade(RAYWHITE, 0.25f)
+    );
+
+    // 暂无战绩
+    if (records.empty())
+    {
+        drawCenteredText(
+            "No records yet",
+            CENTER_X,
+            PANEL_Y + 195,
+            28, RAYWHITE
+        );
+
+        drawCenteredText(
+            "Complete a game to set your first record.",
+            CENTER_X,
+            PANEL_Y + 245,
+            18, SECONDARY
+        );
+    }
+
+    // 绘制战绩
+    for (std::size_t i = 0; i < records.size() && i < 10; ++i)
+    {
+        const GameRecord& record = records[i];
+
+        const int y = PANEL_Y + 65
+            + static_cast<int>(i) * ROW_HEIGHT;
+
+        // 交替行背景
+        if (i % 2 == 0)
+        {
+            DrawRectangle(
+                PANEL_X + 15,
+                y - 5,
+                PANEL_WIDTH - 30,
+                34,
+                Fade(RAYWHITE, 0.05f)
+            );
+        }
+
+        Color rankColor = RAYWHITE;
+
+        // 排行榜前三名
+        if (showTopRecords)
+        {
+            if (i == 0)
+                rankColor = GOLD_COLOR;
+            else if (i == 1)
+                rankColor = SILVER_COLOR;
+            else if (i == 2)
+                rankColor = BRONZE_COLOR;
+        }
+
+        drawCenteredText(
+            TextFormat("%d", static_cast<int>(i) + 1),
+            RANK_X, y, 22, rankColor
+        );
+
+        drawCenteredText(
+            TextFormat("%lld", record.score),
+            SCORE_X, y, 22, rankColor
+        );
+
+        drawCenteredText(
+            TextFormat("%d", record.level),
+            LEVEL_X, y, 22, RAYWHITE
+        );
+
+        drawCenteredText(
+            TextFormat("%d", record.lines),
+            LINES_X, y, 22, RAYWHITE
+        );
+
+        const std::string date =
+            formatTimestamp(record.timestamp);
+
+        drawCenteredText(
+            date.c_str(),
+            DATE_X, y + 2, 18, SECONDARY
+        );
+    }
+
+    // 底部操作提示
+    drawCenteredText(
+        "LEFT / RIGHT     MODE        TAB     VIEW        ESC     BACK",
+        CENTER_X,
+        660, 18, COLORS[0]
     );
 
     EndDrawing();

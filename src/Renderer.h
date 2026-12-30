@@ -1,5 +1,8 @@
 #pragma once
 
+#include <vector>
+#include "RecordManager.h"
+
 class Game;
 
 class Renderer
@@ -14,5 +17,9 @@ public:
 
     void drawHowToPlay() const;
 
-    void drawRecords() const;
+    void drawRecords(
+        const std::vector<GameRecord>& records,
+        GameMode mode,
+        bool showTopRecords
+    ) const;
 };
