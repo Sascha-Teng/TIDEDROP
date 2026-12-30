@@ -1,8 +1,14 @@
 #include <optional>
+#include <ctime>
+#include <filesystem>
+#include <iostream>
+#include <vector>
+
 #include "raylib.h"
 #include "Game.h"
 #include "Renderer.h"
 #include "InputController.h"
+#include "RecordManager.h"
 
 enum class Scene
 {
@@ -33,10 +39,33 @@ int main()
     Renderer renderer;
     InputController input;
 
+    const std::string recordPath = "records.txt";
+    RecordManager recordManager(recordPath);
+
+    const bool canSaveRecords =
+        !std::filesystem::exists(recordPath) || recordManager.load();
+
+    if (!canSaveRecords)
+        std::cerr << "Failed to load records.\n";
+
     bool paused = false;
     bool running = true;
 
     int selectedIndex = 0;
+
+    GameMode recordMode = GameMode::Classic;
+
+    bool showTopRecords = true;
+
+    std::vector<GameRecord> displayedRecords;
+
+    auto refreshRecords = [&]()
+    {
+        if (showTopRecords)
+            displayedRecords = recordManager.getTopRecords(recordMode);
+        else
+            displayedRecords = recordManager.getRecentRecords(recordMode);
+    };
 
     while (running && !WindowShouldClose())
     {
@@ -75,6 +104,9 @@ int main()
                             break;
 
                         case 3:
+                            recordMode = GameMode::Classic;
+                            showTopRecords = true;
+                            refreshRecords();
                             scene = Scene::Records;
                             break;
 
@@ -97,15 +129,57 @@ int main()
                     input = InputController{};
                     break;
                 }
+                const bool wasGameOver = game->isGameOver();
+
                 input.update(*game, deltaTime, paused);
 
+                if (!wasGameOver && game->isGameOver())
+                {
+                    GameRecord record{};
+
+                    record.mode = game->getMode();
+                    record.score = game->getScore();
+                    record.level = game->getLevel();
+                    record.lines = game->getTotalLines();
+                    record.timestamp = std::time(nullptr);
+
+                    recordManager.addRecord(record);
+
+                    if (canSaveRecords && !recordManager.save())
+                        std::cerr << "Failed to save records.\n";
+                }
                 break;
             }
             case Scene::HowToPlay:
-            case Scene::Records:
             {
                 if (IsKeyPressed(KEY_ESCAPE))
                     scene = Scene::MainMenu;
+
+                break;
+            }
+
+            case Scene::Records:
+            {
+                if (IsKeyPressed(KEY_ESCAPE))
+                {
+                    scene = Scene::MainMenu;
+                    break;
+                }
+
+                if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT))
+                {
+                    recordMode = (recordMode == GameMode::Classic)
+                        ? GameMode::Cooperative
+                        : GameMode::Classic;
+
+                    refreshRecords();
+                }
+
+                if (IsKeyPressed(KEY_TAB))
+                {
+                    showTopRecords = !showTopRecords;
+                    refreshRecords();
+                }
 
                 break;
             }
@@ -128,8 +202,12 @@ int main()
                 break;
 
             case Scene::Records:
-                renderer.drawRecords();
-                break;
+            renderer.drawRecords(
+                displayedRecords,
+                recordMode,
+                showTopRecords
+            );
+            break;
         }
     }
 
