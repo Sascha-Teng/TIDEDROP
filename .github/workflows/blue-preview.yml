@@ -33,7 +33,7 @@ jobs:
             runner: windows-2025
             python: python
           - platform: macOS-arm64
-            runner: macos-15
+            runner: macos-26
             python: python3
     steps:
       - name: Get packaging tools from this workflow commit
