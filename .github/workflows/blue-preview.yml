@@ -1,0 +1,75 @@
+name: TIDEDROP Blue preview
+run-name: Original Edition · fce4eeb · Windows + macOS
+
+on:
+  push:
+    branches: [ci/release]
+    paths:
+      - '.github/workflows/blue-preview.yml'
+      - 'tools/blue/**'
+  workflow_dispatch:
+
+# Preview only. No tag creation, no deployment, no Release.
+permissions:
+  contents: read
+
+concurrency:
+  group: blue-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLUE_COMMIT: fce4eebea4bc75824a0922d32e9d4a1d9d0de2b2
+
+jobs:
+  preview:
+    name: ${{ matrix.platform }} · build, test, package
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            runner: windows-2025
+            python: python
+          - platform: macOS-arm64
+            runner: macos-15
+            python: python3
+    steps:
+      - name: Get packaging tools from this workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: packaging
+          sparse-checkout: tools/blue
+          persist-credentials: false
+
+      - name: Get original game from the historical commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BLUE_COMMIT }}
+          path: game
+          persist-credentials: false
+
+      - name: Get raylib 5.5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: raysan5/raylib
+          ref: c1ab645ca298a2801097931d1079b10ff7eb9df8
+          path: raylib
+          persist-credentials: false
+
+      - name: Compile with assertions and run all seven test suites
+        run: ${{ matrix.python }} packaging/tools/blue/build.py
+
+      - name: Build and verify the Apple Silicon disk image
+        if: runner.os == 'macOS'
+        run: bash packaging/tools/blue/macos.sh
+
+      - name: Save the verified trial package for 14 days
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: TIDEDROP-Blue-fce4eeb-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
