@@ -4,6 +4,7 @@
 #include "RecordManager.h"
 #include "MenuArt.h"
 #include "GameplayArt.h"
+#include "SecondaryArt.h"
 
 class Game;
 
@@ -28,4 +29,5 @@ public:
 private:
     MenuArt menuArt;
     GameplayArt gameplayArt;
+    SecondaryArt secondaryArt;
 };
