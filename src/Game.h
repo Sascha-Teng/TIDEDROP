@@ -164,7 +164,8 @@ public:
 
     bool isGameOver() const;
 
-    void update(float deltaTime, bool softDrop = false);
+    // True if at least one piece locked during this time step.
+    bool update(float deltaTime, bool softDrop = false);
 
     const std::deque<PieceType>& getNextQueue() const;
 

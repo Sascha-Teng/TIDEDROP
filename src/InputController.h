@@ -1,6 +1,7 @@
 #pragma once
 
 class Game;
+class AudioManager;
 
 class InputController
 {
@@ -13,10 +14,10 @@ private:
 
     void resetMovement();
 
-    void handleHorizontalMovement(Game& game, float deltaTime);
+    void handleHorizontalMovement(Game& game, float deltaTime, AudioManager& audio);
 
-    void handleCooperativeInput(Game& game);
+    void handleCooperativeInput(Game& game, AudioManager& audio);
 
 public:
-    void update(Game& game, float deltaTime, bool& paused);
+    void update(Game& game, float deltaTime, bool& paused, AudioManager& audio);
 };
