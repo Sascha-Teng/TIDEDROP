@@ -30,6 +30,7 @@ target_compile_features(tidedrop_core PUBLIC cxx_std_17)
 
 add_executable(tidedrop
     src/main.cpp
+    src/AudioManager.cpp
     src/MenuArt.cpp
     src/GameplayArt.cpp
     src/SecondaryArt.cpp
@@ -57,6 +58,9 @@ add_custom_target(tidedrop_assets
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/secondary/pages.png"
         "$<TARGET_FILE_DIR:tidedrop>/assets/secondary"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio"
+        "$<TARGET_FILE_DIR:tidedrop>/assets/audio"
     VERBATIM
 )
 add_dependencies(tidedrop tidedrop_assets)

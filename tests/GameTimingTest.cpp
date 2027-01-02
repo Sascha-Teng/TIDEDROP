@@ -36,9 +36,9 @@ void testLandingAndLock()
     check(game.getCurrentPiece().getRow() == 18, "wrong landing row");
     check(game.getBoard().isEmpty(19, 3), "counted airborne time toward lock");
 
-    game.update(0.125f);
+    check(!game.update(0.125f), "reported a lock during lock delay");
     check(game.getBoard().isEmpty(19, 3), "locked before 0.5 seconds");
-    game.update(0.125f);
+    check(game.update(0.125f), "missed a natural lock");
     check(game.getBoard().getCell(19, 3) == 3, "T did not lock at 0.5 seconds");
     check(game.getCurrentPiece().getRow() == 0, "next piece did not spawn");
 }
@@ -46,7 +46,7 @@ void testLandingAndLock()
 void testTimeAcrossSpawn()
 {
     Game game(Board{}, PieceType::T);
-    game.update(19.25f);
+    check(game.update(19.25f), "lost lock event across spawn");
     check(game.getBoard().getCell(19, 3) == 3, "previous piece missing");
     check(game.getCurrentPiece().getRow() == 0, "next piece fell too soon");
     game.update(0.25f);
@@ -333,10 +333,21 @@ void testFourLineScoring()
     assert(game.getTotalLines() == 4);
     assert(game.getScore() == 832);
 }
+
+void testLockBeforeCooperativeWait()
+{
+    Game coop(GameMode::Cooperative);
+    check(!coop.update(0.5f), "reported a lock while waiting");
+    check(coop.enqueuePiece(PieceType::O), "could not select O");
+    check(coop.update(18.75f), "lost lock event when queue emptied");
+    check(coop.isWaitingForPiece(), "expected empty queue after lock");
+    check(!coop.update(0.125f), "replayed previous lock");
+}
 }
 
 int main()
 {
+    testLockBeforeCooperativeWait();
     testGravity();
     testLandingAndLock();
     testTimeAcrossSpawn();

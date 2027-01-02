@@ -8,6 +8,7 @@
 #include "Game.h"
 #include "Renderer.h"
 #include "InputController.h"
+#include "AudioManager.h"
 #include "RecordManager.h"
 
 enum class Scene
@@ -28,6 +29,7 @@ static void runGame()
 
     Renderer renderer;
     InputController input;
+    AudioManager audio;
 
     const std::string recordPath = "records.txt";
     RecordManager recordManager(recordPath);
@@ -60,6 +62,7 @@ static void runGame()
     while (running && !WindowShouldClose())
     {
         const float deltaTime = GetFrameTime();
+        if (IsKeyPressed(KEY_M)) audio.toggleMute();
 
         switch (scene)
         {
@@ -67,16 +70,19 @@ static void runGame()
             {
                 if (IsKeyPressed(KEY_DOWN))
                 {
+                    audio.play(Cue::Cursor);
                     selectedIndex = (selectedIndex + 1) % MENU_COUNT;
                 }
 
                 if (IsKeyPressed(KEY_UP))
                 {
+                    audio.play(Cue::Cursor);
                     selectedIndex = (selectedIndex - 1 + MENU_COUNT) % MENU_COUNT;
                 }
 
                 if (IsKeyPressed(KEY_ENTER))
                 {
+                    audio.play(Cue::Confirm);
                     switch (selectedIndex)
                     {
                         case 0:
@@ -114,6 +120,7 @@ static void runGame()
                 if (IsKeyPressed(KEY_ESCAPE))
                 {
                     game.reset();
+                    audio.play(Cue::Pause);
                     scene = Scene::MainMenu;
                     paused = false;
                     input = InputController{};
@@ -121,10 +128,11 @@ static void runGame()
                 }
                 const bool wasGameOver = game->isGameOver();
 
-                input.update(*game, deltaTime, paused);
+                input.update(*game, deltaTime, paused, audio);
 
                 if (!wasGameOver && game->isGameOver())
                 {
+                    audio.play(Cue::Over);
                     GameRecord record{};
 
                     record.mode = game->getMode();
@@ -143,7 +151,10 @@ static void runGame()
             case Scene::HowToPlay:
             {
                 if (IsKeyPressed(KEY_ESCAPE))
+                {
+                    audio.play(Cue::Pause);
                     scene = Scene::MainMenu;
+                }
 
                 break;
             }
@@ -152,12 +163,14 @@ static void runGame()
             {
                 if (IsKeyPressed(KEY_ESCAPE))
                 {
+                    audio.play(Cue::Pause);
                     scene = Scene::MainMenu;
                     break;
                 }
 
                 if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT))
                 {
+                    audio.play(Cue::Cursor);
                     recordMode = (recordMode == GameMode::Classic)
                         ? GameMode::Cooperative
                         : GameMode::Classic;
@@ -167,6 +180,7 @@ static void runGame()
 
                 if (IsKeyPressed(KEY_TAB))
                 {
+                    audio.play(Cue::Cursor);
                     showTopRecords = !showTopRecords;
                     refreshRecords();
                 }
@@ -176,6 +190,9 @@ static void runGame()
         }
 
         if (!running) break;
+
+        audio.update(deltaTime, scene == Scene::Playing, paused,
+                     game && game->isGameOver());
 
         switch (scene)
         {

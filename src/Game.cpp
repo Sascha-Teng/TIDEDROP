@@ -212,8 +212,9 @@ void Game::spawnNextPiece()
     gameOver = !canPlace(*currentPiece);
 }
 
-void Game::update(float deltaTime, bool softDrop)
+bool Game::update(float deltaTime, bool softDrop)
 {
+    bool locked = false;
     const float speed = softDrop ? SOFT_DROP_MULTIPLIER : 1.0f;
 
     while (deltaTime > 0.0f && !gameOver)
@@ -227,7 +228,7 @@ void Game::update(float deltaTime, bool softDrop)
                 if (deltaTime < remaining)
                 {
                     waitTimer += deltaTime;
-                    return;
+                    return locked;
                 }
 
                 deltaTime -= remaining;
@@ -245,6 +246,7 @@ void Game::update(float deltaTime, bool softDrop)
             if (lockResetCount >= MAX_LOCK_RESETS)
             {
                 lockAndSpawn();
+                locked = true;
                 continue;
             }
 
@@ -259,6 +261,7 @@ void Game::update(float deltaTime, bool softDrop)
             {
                 deltaTime -= remaining;
                 lockAndSpawn();
+                locked = true;
             }
         }
         else
@@ -281,6 +284,7 @@ void Game::update(float deltaTime, bool softDrop)
             }
         }
     }
+    return locked;
 }
 
 bool Game::isGrounded() const
