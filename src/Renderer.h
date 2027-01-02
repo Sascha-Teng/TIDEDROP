@@ -2,6 +2,7 @@
 
 #include <vector>
 #include "RecordManager.h"
+#include "MenuArt.h"
 
 class Game;
 
@@ -22,4 +23,7 @@ public:
         GameMode mode,
         bool showTopRecords
     ) const;
+
+private:
+    MenuArt menuArt;
 };

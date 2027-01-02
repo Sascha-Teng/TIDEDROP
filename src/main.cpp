@@ -20,18 +20,8 @@ enum class Scene
 
 constexpr int MENU_COUNT = 5;
 
-int main()
+static void runGame()
 {
-    InitWindow(
-        Renderer::SCREEN_WIDTH,
-        Renderer::SCREEN_HEIGHT,
-        "TIDEDROP"
-    );
-
-    SetExitKey(KEY_NULL);
-
-    SetTargetFPS(60);
-
     Scene scene = Scene::MainMenu;
 
     std::optional<Game> game;
@@ -210,6 +200,22 @@ int main()
             break;
         }
     }
+}
+
+int main()
+{
+    InitWindow(
+        Renderer::SCREEN_WIDTH,
+        Renderer::SCREEN_HEIGHT,
+        "TIDEDROP"
+    );
+
+    SetExitKey(KEY_NULL);
+
+    SetTargetFPS(60);
+
+    // Release renderer textures before closing the graphics context.
+    runGame();
 
     CloseWindow();
 

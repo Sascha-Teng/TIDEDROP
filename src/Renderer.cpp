@@ -543,6 +543,13 @@ void Renderer::drawMainMenu(int selectedIndex) const
 
     ClearBackground(BACKGROUND_COLOR);
 
+    if (menuArt.ready())
+    {
+        menuArt.draw(selectedIndex);
+        EndDrawing();
+        return;
+    }
+
     drawCenteredText(
         "TIDEDROP",
         CENTER_X, 72, 88, COLORS[0]
