@@ -256,6 +256,14 @@ void Renderer::drawHowToPlay() const
 
     ClearBackground(BACKGROUND_COLOR);
 
+    if (secondaryArt.ready())
+    {
+        menuArt.drawCoast();
+        secondaryArt.drawGuide();
+        EndDrawing();
+        return;
+    }
+
     drawCenteredText(
         "HOW TO PLAY",
         SCREEN_WIDTH / 2,
@@ -421,6 +429,20 @@ void Renderer::drawRecords(
     BeginDrawing();
 
     ClearBackground(BACKGROUND_COLOR);
+
+    if (secondaryArt.ready())
+    {
+        menuArt.drawCoast();
+        secondaryArt.drawRecordsPanel(mode, showTopRecords, records.empty());
+        for (std::size_t i = 0; i < records.size() && i < 10; ++i)
+        {
+            const auto& record = records[i];
+            secondaryArt.drawRecord(static_cast<int>(i), record,
+                                    formatTimestamp(record.timestamp), showTopRecords);
+        }
+        EndDrawing();
+        return;
+    }
 
     // 页面标题
     drawCenteredText(
