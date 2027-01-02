@@ -13,6 +13,7 @@ public:
     MenuArt& operator=(const MenuArt&) = delete;
 
     bool ready() const;
+    void drawCoast() const;
     void draw(int selectedIndex) const;
 
 private:

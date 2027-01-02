@@ -384,6 +384,22 @@ float Game::getGravityInterval() const
     return GRAVITY_INTERVALS[level - 1];
 }
 
+std::optional<float> Game::getLockFractionRemaining() const
+{
+    if (gameOver || !currentPiece || !isGrounded())
+        return std::nullopt;
+
+    if (getLockResetsRemaining() == 0)
+        return 0.0f;
+
+    return std::clamp(1.0f - lockTimer / LOCK_DELAY, 0.0f, 1.0f);
+}
+
+int Game::getLockResetsRemaining() const
+{
+    return MAX_LOCK_RESETS - lockResetCount;
+}
+
 bool Game::isWaitingForPiece() const
 {
     return !gameOver && !currentPiece.has_value();
