@@ -14,7 +14,7 @@ cp "$tools/Info.plist" "$app/Contents/Info.plist"
 cc -arch arm64 -mmacosx-version-min=13.0 -Os "$tools/launcher.c" -o "$mac/BlueLauncher"
 plutil -lint "$app/Contents/Info.plist"
 for file in "$mac/BlueLauncher" "$mac/tidedrop"; do
-    lipo -verify_arch arm64 "$file"
+    lipo "$file" -verify_arch arm64
     otool -L "$file" | awk 'NR>1 && $1 !~ /^\/(System\/Library|usr\/lib)\// {print; bad=1} END {exit bad}'
 done
 codesign --force --sign - "$mac/tidedrop"
