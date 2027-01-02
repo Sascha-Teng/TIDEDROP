@@ -58,7 +58,7 @@ def main():
              "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
              "-DFETCHCONTENT_SOURCE_DIR_RAYLIB=" + Path("raylib").resolve().as_posix()]
     if sys.platform == "win32":
-        flags += ["-G", "Visual Studio 17 2022", "-A", "x64",
+        flags += ["-A", "x64",
                   "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded",
                   "-DCMAKE_CXX_FLAGS_RELEASE=/O2 /UNDEBUG /utf-8"]
     elif sys.platform == "darwin" and platform.machine() == "arm64":
