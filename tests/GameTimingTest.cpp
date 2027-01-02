@@ -100,6 +100,23 @@ void moveBackAndForth(Game& game, int count)
     }
 }
 
+void testLockIndicator()
+{
+    Game game(Board{}, PieceType::T);
+    check(!game.getLockFractionRemaining(), "airborne lock indicator");
+    game.update(18.0f);
+    check(game.getLockFractionRemaining() == 1.0f, "no fresh landing indicator");
+    game.update(0.375f);
+    check(game.getLockFractionRemaining() == 0.25f, "wrong remaining fraction");
+    check(game.tryMove(0, -1), "could not adjust landed piece");
+    check(game.getLockFractionRemaining() == 1.0f, "stale indicator after move");
+    check(game.getLockResetsRemaining() == 14, "wrong adjustment count");
+    game.update(0.5f);
+    check(!game.getLockFractionRemaining(), "indicator carried into spawn");
+    Game waiting(GameMode::Cooperative);
+    check(!waiting.getLockFractionRemaining(), "waiting lock indicator");
+}
+
 void testResetLimit()
 {
     Game game(Board{}, PieceType::T);
@@ -107,6 +124,7 @@ void testResetLimit()
     moveBackAndForth(game, 14);
     check(game.getBoard().isEmpty(19, 3), "locked before adjustment 15");
     check(game.tryMove(0, -1), "adjustment 15 rejected");
+    check(game.getLockFractionRemaining() == 0.0f, "reset limit still shows time");
     game.update(0.0625f);
     check(game.getBoard().getCell(19, 2) == 3, "adjustment 15 did not lock");
 }
@@ -325,6 +343,7 @@ int main()
     testMoveResetsTimer();
     testRotationResetsTimer();
     testFailedMoveKeepsTimer();
+    testLockIndicator();
     testResetLimit();
     testLowerLandingRestoresBudget();
     testHardDropResetsGravity();

@@ -31,6 +31,7 @@ target_compile_features(tidedrop_core PUBLIC cxx_std_17)
 add_executable(tidedrop
     src/main.cpp
     src/MenuArt.cpp
+    src/GameplayArt.cpp
     src/Renderer.cpp
     src/InputController.cpp
 )
@@ -41,15 +42,19 @@ target_link_libraries(tidedrop PRIVATE
 )
 
 # Keep the artwork next to the executable, even for asset-only rebuilds.
-add_custom_target(tidedrop_menu_assets
+add_custom_target(tidedrop_assets
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:tidedrop>/assets/menu"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/menu/coast.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/menu/interface.png"
         "$<TARGET_FILE_DIR:tidedrop>/assets/menu"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:tidedrop>/assets/play"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/play/hud.png"
+        "$<TARGET_FILE_DIR:tidedrop>/assets/play"
     VERBATIM
 )
-add_dependencies(tidedrop tidedrop_menu_assets)
+add_dependencies(tidedrop tidedrop_assets)
 
 add_executable(board_test tests/BoardTest.cpp)
 

@@ -41,13 +41,18 @@ bool MenuArt::ready() const
         && interfaceSheet.width == 896 && interfaceSheet.height == 624;
 }
 
-void MenuArt::draw(int selectedIndex) const
+void MenuArt::drawCoast() const
 {
+    if (!IsTextureValid(coast)) return;
     const Rectangle source{0, 0, static_cast<float>(coast.width),
         static_cast<float>(coast.height)};
     constexpr Rectangle screen{0, 0, Renderer::SCREEN_WIDTH, Renderer::SCREEN_HEIGHT};
     DrawTexturePro(coast, source, screen, Vector2{0, 0}, 0, WHITE);
+}
 
+void MenuArt::draw(int selectedIndex) const
+{
+    drawCoast();
     // The logo and footer are shared. Each button has normal and selected cells.
     DrawTextureRec(interfaceSheet, {0, 0, 704, 208}, {32, 22}, WHITE);
     constexpr float buttonWidth = 448;

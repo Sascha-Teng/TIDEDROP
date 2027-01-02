@@ -182,6 +182,10 @@ public:
 
     GameMode getMode() const;
 
+    // Empty until grounded. One means a full delay, zero means lock is due.
+    std::optional<float> getLockFractionRemaining() const;
+    int getLockResetsRemaining() const;
+
     bool isWaitingForPiece() const;
 
     float getWaitTimeRemaining() const;
